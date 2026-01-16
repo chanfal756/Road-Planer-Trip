@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoadWizard Pro | Ultimate Road Trip Planner</title>
+    <meta name="description"
+        content="Professional multi-stop road trip planner with fuel optimization, AI intelligence, and real-time weather alerts.">
+    <!-- Tailwind & Google Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Arabic:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="./css/style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#475569',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-slate-50 flex h-screen overflow-hidden transition-colors duration-300">
+
+    <!-- Offline Banner -->
+    <div id="offline-banner" role="alert" aria-live="assertive">
+        ⚠️ You are currently offline. Using cached route data.
+    </div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar"
+        class="fixed inset-y-0 left-0 w-full md:w-[420px] bg-white shadow-2xl z-20 flex flex-col h-full transform transition-all duration-500 ease-in-out md:translate-x-0">
+        <!-- Brand Header -->
+        <div class="p-6 bg-gradient-to-r from-blue-600 to-indigo-700 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <h1 class="text-2xl font-bold flex items-center gap-2 tracking-tight">
+                    <span class="p-2 bg-white/20 rounded-lg">🧙‍♂️</span> RoadWizard <span
+                        class="text-blue-200">Pro</span>
+                </h1>
+                <div id="weather-mini"
+                    class="text-xs font-semibold px-2 py-1 bg-white/10 rounded-full flex items-center gap-1">
+                    <span id="temp-mini">--°C</span> <span id="cond-mini">Cloudy</span>
+                </div>
+            </div>
+            <p class="text-blue-100 text-xs opacity-80 uppercase tracking-widest font-semibold">Intelligent Journey
+                Architect</p>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex border-b border-slate-100 text-sm font-medium text-slate-500 bg-slate-50/50" role="tablist">
+            <button id="nav-plan" class="flex-1 py-4 text-center border-b-2 border-primary text-primary transition-all"
+                role="tab" aria-selected="true" data-tab="plan">
+                Plan
+            </button>
+            <button id="nav-saved"
+                class="flex-1 py-4 text-center border-b-2 border-transparent hover:text-primary transition-all"
+                role="tab" aria-selected="false" data-tab="saved">
+                History
+            </button>
+            <button id="nav-stats"
+                class="flex-1 py-4 text-center border-b-2 border-transparent hover:text-primary transition-all"
+                role="tab" aria-selected="false" data-tab="stats">
+                Analytics
+            </button>
+            <button id="nav-settings"
+                class="flex-1 py-4 text-center border-b-2 border-transparent hover:text-primary transition-all"
+                role="tab" aria-selected="false" data-tab="settings">
+                Settings
+            </button>
+        </nav>
+
+        <div class="flex-1 overflow-y-auto overflow-x-hidden p-6 custom-scrollbar">
+
+            <!-- Tab: Plan -->
+            <section id="tab-plan" class="space-y-6 block">
+                <form id="route-form" class="space-y-5">
+                    <!-- Locations Container -->
+                    <div class="space-y-4">
+                        <div class="relative">
+                            <label for="start-input" id="start-label"
+                                class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Start
+                                Point</label>
+                            <div class="flex items-center gap-2">
+                                <span class="text-blue-500 text-xl w-6 text-center">●</span>
+                                <input type="text" id="start-input" placeholder="Origin City"
+                                    class="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-blue-500 rounded-xl px-4 py-3 text-sm font-medium shadow-inner"
+                                    required aria-label="Starting point">
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Waypoints Container -->
+                        <div id="stops-container"
+                            class="space-y-4 relative ml-3 border-l-2 border-dashed border-slate-200 pl-6">
+                            <!-- Stops injected here -->
+                        </div>
+
+                        <div class="relative">
+                            <label for="dest-input" id="dest-label"
+                                class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Final
+                                Destination</label>
+                            <div class="flex items-center gap-2">
+                                <span class="text-red-500 text-xl w-6 text-center">▼</span>
+                                <input type="text" id="dest-input" placeholder="Target Location"
+                                    class="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-blue-500 rounded-xl px-4 py-3 text-sm font-medium shadow-inner"
+                                    required aria-label="Final destination">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="add-stop-btn"
+                        class="w-full py-2 border-2 border-dashed border-slate-201 text-slate-400 hover:text-blue-500 hover:border-blue-400 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2">
+                        + ADD INTELLIGENT STOP
+                    </button>
+
+                    <!-- Optimization Toggles -->
+                    <div class="grid grid-cols-2 gap-3 pb-2">
+                        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex flex-col justify-between">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase"
+                                id="opt-label">Optimization</span>
+                            <select id="route-optimize"
+                                class="bg-transparent border-0 text-xs font-bold text-slate-700 focus:ring-0 p-0 mt-1 cursor-pointer">
+                                <option value="fastest">Fastest Time</option>
+                                <option value="shortest">Shortest Path</option>
+                                <option value="eco">Fuel Efficient</option>
+                            </select>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex flex-col justify-between">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase"
+                                id="traffic-label">Traffic</span>
+                            <div class="flex items-center justify-between mt-1">
+                                <span class="text-xs font-bold text-slate-700" id="traffic-status">Live</span>
+                                <label class="relative inline-flex items-center cursor-pointer scale-90">
+                                    <input type="checkbox" id="traffic-toggle" class="sr-only peer">
+                                    <div
+                                        class="w-9 h-5 bg-slate-200 rounded-full peer peer-checked:bg-blue-600 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all">
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Config (Fuel) -->
+                    <details class="group bg-slate-50 rounded-2xl border border-slate-100">
+                        <summary
+                            class="list-none p-4 cursor-pointer flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
+                            <span id="vehicle-stats-summary">Vehicle & Fuel Stats</span>
+                            <span class="transition-transform group-open:rotate-180">▼</span>
+                        </summary>
+                        <div class="px-4 pb-4 grid grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label for="fuel-avg" id="fuel-avg-label" class="text-[10px] text-slate-400">Avg
+                                    Efficiency (km/L)</label>
+                                <input type="number" id="fuel-avg" placeholder="12"
+                                    class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs font-bold">
+                            </div>
+                            <div class="space-y-1">
+                                <label for="fuel-price" id="fuel-price-label" class="text-[10px] text-slate-400">Fuel
+                                    Price (per L)</label>
+                                <input type="number" id="fuel-price" placeholder="280"
+                                    class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs font-bold">
+                            </div>
+                        </div>
+                    </details>
+
+                    <button type="submit" id="calc-btn"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-blue-200 transform hover:scale-[1.02] active:scale-95 transition-all text-sm tracking-wide">
+                        GENERATE SMART ROUTE
+                    </button>
+                </form>
+
+                <!-- Results Section -->
+                <div id="results" class="space-y-4 pb-12 opacity-0 transition-opacity duration-500">
+                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-1.5 h-6 bg-blue-600 rounded-full"></span> <span id="journey-intel-title">Journey
+                            Intelligence</span>
+                    </h3>
+
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-blue-50/50 p-4 rounded-2xl border border-blue-100 text-center">
+                            <span id="dist-label"
+                                class="block text-[10px] text-blue-400 uppercase font-bold mb-1">Distance</span>
+                            <span id="distance-display" class="text-lg font-extrabold text-blue-700">--</span>
+                        </div>
+                        <div class="bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100 text-center">
+                            <span id="dur-label"
+                                class="block text-[10px] text-indigo-400 uppercase font-bold mb-1">Duration</span>
+                            <span id="duration-display" class="text-lg font-extrabold text-indigo-700">--</span>
+                        </div>
+                        <div class="bg-emerald-50/50 p-4 rounded-2xl border border-emerald-100 text-center">
+                            <span id="fuel-label"
+                                class="block text-[10px] text-emerald-400 uppercase font-bold mb-1">Fuel Cost</span>
+                            <span id="fuel-cost-display" class="text-lg font-extrabold text-emerald-700">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Weather Preview -->
+                    <div id="weather-preview"
+                        class="hidden bg-white rounded-2xl border border-slate-100 p-4 flex items-center justify-between shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div id="weather-icon-plan"
+                                class="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center text-xl">☀️
+                            </div>
+                            <div>
+                                <span class="block text-[8px] text-slate-400 font-bold uppercase">Destination
+                                    Weather</span>
+                                <span id="weather-text-plan" class="text-xs font-bold text-slate-700">Clear Skies ·
+                                    22°C</span>
+                            </div>
+                        </div>
+                        <button onclick="document.querySelector('[data-tab=\'stats\']').click()"
+                            class="text-[10px] font-bold text-blue-600 hover:underline">Details →</button>
+                    </div>
+
+
+                    <!-- Alternative Routes Container -->
+                    <div id="alternatives-container" class="space-y-2 hidden">
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase">Alternative Routes</h4>
+                        <div class="flex gap-2 overflow-x-auto pb-2 scrollbar-none" id="alternatives-list">
+                            <!-- Alternative cards injected here -->
+                        </div>
+                    </div>
+
+                    <div id="fuel-summary"
+                        class="hidden bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span id="liters-req-label"
+                                class="block text-[10px] text-slate-400 uppercase font-bold">Liters Required</span>
+                            <span id="fuel-liters-display" class="text-sm font-bold text-slate-700">--</span>
+                        </div>
+                        <button id="find-fuel-btn"
+                            class="text-[10px] font-bold text-blue-600 hover:text-blue-800 uppercase px-3 py-1 bg-blue-50 rounded-full">Find
+                            Stops ⛽</button>
+                    </div>
+
+                    <!-- Risk Info -->
+                    <div id="risk-alerts" class="hidden bg-orange-50 p-4 rounded-2xl border border-orange-100">
+                        <h4 id="smart-advisory-title"
+                            class="text-xs font-bold text-orange-800 mb-1 flex items-center gap-2">⚠️ Smart Advisory
+                        </h4>
+                        <p id="advisory-text" class="text-[10px] text-orange-700 leading-relaxed font-medium">Route
+                            includes specialized
+                            terrain. Drive safely with frequent breaks.</p>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button id="save-trip-btn"
+                            class="flex-1 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold shadow-md hover:bg-slate-800 transition-all">SAVE
+                            JOURNEY</button>
+                        <button id="export-trip-btn"
+                            class="px-4 py-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 hover:bg-slate-50 transition-all"
+                            title="Share & Export">📤</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: History -->
+            <section id="tab-saved" class="space-y-4 hidden">
+                <div class="flex items-center justify-between pb-2">
+                    <h3 id="recent-exp-label" class="text-sm font-bold text-slate-800">Recent Expeditions</h3>
+                    <button id="clear-history-btn"
+                        class="text-[10px] text-red-500 font-bold uppercase hover:underline">Clear All</button>
+                </div>
+                <div id="saved-trips-list" class="space-y-3">
+                    <!-- History items injected here -->
+                    <div class="text-center py-12 text-slate-400 text-xs">No stored journeys yet.</div>
+                </div>
+            </section>
+
+            <!-- Tab: Stats -->
+            <section id="tab-stats" class="space-y-6 hidden">
+                <h3 id="metrics-title" class="text-sm font-bold text-slate-800">Life Journey Metrics</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-50 p-4 rounded-2xl text-center">
+                        <span id="total-trips" class="text-2xl font-black text-slate-800">0</span>
+                        <span id="total-trips-label" class="block text-[10px] text-slate-500 font-bold uppercase">Total
+                            Trips</span>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-2xl text-center">
+                        <span id="total-dist" class="text-2xl font-black text-blue-600">0</span>
+                        <span id="total-dist-label" class="block text-[10px] text-slate-500 font-bold uppercase">Total
+                            KM</span>
+                    </div>
+                </div>
+                <!-- Simple CSS Chart Container -->
+                <div class="p-6 bg-slate-900 rounded-3xl space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 id="efficiency-wave-label"
+                            class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Efficiency Wave</h4>
+                        <span class="text-[10px] text-blue-400 font-bold">L/100KM</span>
+                    </div>
+                    <div id="stats-chart" class="h-32 flex items-end justify-between gap-2 px-2">
+                        <!-- Chart bars injected here -->
+                    </div>
+                </div>
+
+                <!-- Dynamic iCloud-style Weather Card -->
+                <div id="weather-card"
+                    class="relative group mt-4 h-44 rounded-[2rem] overflow-hidden transition-all duration-700 opacity-0 transform translate-y-4">
+                    <!-- JS will inject dynamic background and content here -->
+                    <div id="weather-summary" class="w-full h-full flex flex-col p-6 text-white">
+                        <div class="animate-pulse flex flex-col items-center justify-center h-full space-y-2">
+                            <div class="w-12 h-12 bg-white/20 rounded-full"></div>
+                            <div class="h-2 w-24 bg-white/20 rounded"></div>
+                        </div>
+                    </div>
+                    <!-- Weather Alert Overlay -->
+                    <div id="weather-alert" class="absolute top-2 right-2 hidden animate-bounce">
+                        <span
+                            class="bg-red-500/80 backdrop-blur-md text-[8px] text-white px-2 py-1 rounded-full border border-white/20 shadow-lg">⚠️
+                            ALERT</span>
+                    </div>
+                </div>
+
+                <!-- Route Weather Forecast (iPhone Style) -->
+                <div id="route-weather-forecast" class="mt-6 space-y-3 opacity-0 transition-all duration-700">
+                    <div class="flex items-center justify-between">
+                        <h4
+                            class="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <span class="text-base">🛣️</span> Route Weather Forecast
+                        </h4>
+                        <span class="text-[8px] text-slate-400 font-bold">NEXT 24 HRS</span>
+                    </div>
+
+                    <!-- Weather Timeline Container -->
+                    <div
+                        class="bg-white/80 backdrop-blur-xl rounded-3xl p-4 shadow-lg border border-slate-100/50 space-y-3">
+                        <!-- Start Point Weather -->
+                        <div
+                            class="flex items-center justify-between p-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl border border-blue-100/50">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm">
+                                    <span id="route-weather-start-icon" class="text-2xl">☀️</span>
+                                </div>
+                                <div>
+                                    <div class="text-[9px] font-bold text-blue-400 uppercase tracking-wider">Starting
+                                        Point</div>
+                                    <div id="route-weather-start-location" class="text-xs font-bold text-slate-700">
+                                        Loading...</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div id="route-weather-start-temp" class="text-2xl font-black text-blue-600">--°</div>
+                                <div id="route-weather-start-condition" class="text-[9px] font-bold text-slate-500">
+                                    Clear</div>
+                            </div>
+                        </div>
+
+                        <!-- Midpoint Weather -->
+                        <div
+                            class="flex items-center justify-between p-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl border border-purple-100/50">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm">
+                                    <span id="route-weather-mid-icon" class="text-2xl">☁️</span>
+                                </div>
+                                <div>
+                                    <div class="text-[9px] font-bold text-purple-400 uppercase tracking-wider">Midpoint
+                                    </div>
+                                    <div id="route-weather-mid-location" class="text-xs font-bold text-slate-700">En
+                                        Route</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div id="route-weather-mid-temp" class="text-2xl font-black text-purple-600">--°</div>
+                                <div id="route-weather-mid-condition" class="text-[9px] font-bold text-slate-500">Cloudy
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Destination Weather -->
+                        <div
+                            class="flex items-center justify-between p-3 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl border border-emerald-100/50">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm">
+                                    <span id="route-weather-end-icon" class="text-2xl">🌤️</span>
+                                </div>
+                                <div>
+                                    <div class="text-[9px] font-bold text-emerald-400 uppercase tracking-wider">
+                                        Destination</div>
+                                    <div id="route-weather-end-location" class="text-xs font-bold text-slate-700">
+                                        Arrival Point</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div id="route-weather-end-temp" class="text-2xl font-black text-emerald-600">--°</div>
+                                <div id="route-weather-end-condition" class="text-[9px] font-bold text-slate-500">Partly
+                                    Cloudy</div>
+                            </div>
+                        </div>
+
+                        <!-- Weather Summary Bar -->
+                        <div
+                            class="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs">💨</span>
+                                <span class="text-[9px] font-bold text-slate-500">Wind</span>
+                                <span id="route-weather-wind" class="text-[10px] font-black text-slate-700">--
+                                    km/h</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs">💧</span>
+                                <span class="text-[9px] font-bold text-slate-500">Humidity</span>
+                                <span id="route-weather-humidity"
+                                    class="text-[10px] font-black text-slate-700">--%</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs">👁️</span>
+                                <span class="text-[9px] font-bold text-slate-500">Visibility</span>
+                                <span id="route-weather-visibility" class="text-[10px] font-black text-slate-700">--
+                                    km</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Weather Advisory -->
+                    <div id="weather-advisory"
+                        class="hidden bg-gradient-to-r from-orange-50 to-red-50 p-4 rounded-2xl border border-orange-200/50">
+                        <div class="flex items-start gap-3">
+                            <span class="text-2xl">⚠️</span>
+                            <div class="flex-1">
+                                <div class="text-[10px] font-bold text-orange-600 uppercase tracking-wider mb-1">Weather
+                                    Advisory</div>
+                                <p id="weather-advisory-text"
+                                    class="text-[11px] text-orange-800 font-medium leading-relaxed">
+                                    Adverse weather conditions detected along your route. Please drive carefully.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Settings -->
+            <section id="tab-settings" class="space-y-6 hidden">
+                <h3 id="pref-title" class="text-sm font-bold text-slate-800">Core Preferences</h3>
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <span id="lang-text" class="text-xs font-bold text-slate-700">Language / زبـان</span>
+                        <select id="lang-toggle" class="bg-white border text-[10px] font-bold rounded-lg px-2 py-1">
+                            <option value="en">English</option>
+                            <option value="zh">Mandarin Chinese (中文)</option>
+                            <option value="hi">Hindi (हिन्दी)</option>
+                            <option value="es">Spanish (Español)</option>
+                            <option value="fr">French (Français)</option>
+                            <option value="ar">Arabic (العربية)</option>
+                            <option value="bn">Bengali (বাংলা)</option>
+                            <option value="pt">Portuguese (Português)</option>
+                            <option value="ru">Russian (Русский)</option>
+                            <option value="ur">Urdu (اردو)</option>
+                            <option value="de">German (Deutsch)</option>
+                            <option value="ja">Japanese (日本語)</option>
+                            <option value="ko">Korean (한국어)</option>
+                            <option value="tr">Turkish (Türkçe)</option>
+                            <option value="it">Italian (Italiano)</option>
+                            <option value="nl">Dutch (Nederlands)</option>
+                            <option value="fa">Persian (فارسی)</option>
+                            <option value="pa">Punjabi (ਪੰਜਾਬੀ)</option>
+                            <option value="el">Greek (Ελληνικά)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <span id="units-text" class="text-xs font-bold text-slate-700">Measurement Units</span>
+                        <div class="flex gap-2 text-[10px] font-bold">
+                            <button class="px-3 py-1 bg-blue-600 text-white rounded-lg unit-btn active"
+                                data-unit="metric">METRIC</button>
+                            <button class="px-3 py-1 bg-white border rounded-lg unit-btn"
+                                data-unit="imperial">IMPERIAL</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <span id="display-mode-text" class="text-xs font-bold text-slate-700">Display Mode</span>
+                        <button id="hc-toggle"
+                            class="px-3 py-1 bg-white border text-[10px] font-bold rounded-lg hover:bg-slate-50 transition-colors">TOGGLE
+                            CONTRAST</button>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-blue-50 rounded-2xl space-y-3">
+                    <h4 class="text-[10px] font-bold text-blue-800 flex items-center gap-2">ACCOUNT SYNC <span
+                            class="bg-blue-200 px-1.5 py-0.5 rounded text-[8px]">FUTURE</span></h4>
+                    <p class="text-[10px] text-blue-700 font-medium">Connect your account to sync routes across devices.
+                    </p>
+                    <button
+                        class="w-full py-3 bg-blue-600 text-white rounded-xl text-xs font-bold opacity-50 cursor-not-allowed">Sign
+                        In (Coming Soon)</button>
+                </div>
+            </section>
+
+        </div>
+
+        <footer class="p-6 text-center border-t border-slate-100 bg-slate-50/30">
+            <span class="text-[10px] font-bold text-slate-400 tracking-widest uppercase">Proprietary Magic &copy;
+                2026</span>
+        </footer>
+    </aside>
+
+    <!-- Map Canvas Area -->
+    <main class="flex-1 relative bg-slate-200 h-full w-full">
+        <!-- Mobile Toggle Button (Visible only on small screens) -->
+        <button id="view-toggle"
+            class="md:hidden absolute top-4 left-1/2 -translate-x-1/2 z-[45] bg-white/90 backdrop-blur-md px-6 py-2 rounded-full shadow-lg border border-slate-200 text-xs font-bold text-blue-600 flex items-center gap-2">
+            <span id="toggle-icon">🗺️</span> <span id="toggle-text">Show Map</span>
+        </button>
+
+        <div id="map" class="w-full h-full" aria-label="Interactive travel map">
+            <div class="absolute inset-0 flex items-center justify-center text-slate-400 animate-pulse">
+                <span class="text-sm font-semibold">Synchronizing Map Data...</span>
+            </div>
+        </div>
+
+        <!-- AI Assistant Overlay -->
+        <div id="assistant-container"
+            class="absolute bottom-6 right-6 z-30 flex flex-col items-end gap-3 translate-y-12 opacity-0 pointer-events-none transition-all duration-500">
+            <div id="assistant-panel"
+                class="w-80 glass rounded-3xl shadow-2xl overflow-hidden border border-white/50 flex flex-col">
+                <div class="p-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white flex items-center gap-2">
+                    <span class="text-lg">🤖</span>
+                    <div>
+                        <div class="text-xs font-bold">RouteWise AI</div>
+                        <div class="text-[10px] opacity-80">Trip Intelligence Expert</div>
+                    </div>
+                </div>
+                <div id="assistant-chat"
+                    class="p-4 h-64 overflow-y-auto space-y-3 text-[11px] bg-white/30 backdrop-blur-md">
+                    <div class="bg-white/80 p-3 rounded-2xl rounded-tl-none shadow-sm text-slate-700 self-start">
+                        Greetings traveler! I'm scanning your route for insights. Need to calculate fuel costs or find
+                        optimal rest stops?
+                    </div>
+                </div>
+                <div class="p-3 border-t border-slate-200/30">
+                    <div class="relative">
+                        <input type="text" id="assistant-input" placeholder="Ask about your trip..."
+                            class="w-full bg-white/50 border border-slate-300/30 rounded-full px-4 py-2 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                        <button id="send-btn"
+                            class="absolute right-2 top-1/2 -translate-y-1/2 text-blue-600 font-bold p-1">➔</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Assistant Toggle -->
+        <button id="assistant-toggle"
+            class="absolute bottom-6 right-6 z-40 w-14 h-14 bg-blue-600 rounded-full shadow-xl flex items-center justify-center text-2xl hover:scale-110 active:scale-90 transition-all shadow-blue-300"
+            aria-label="Toggle AI Assistant">
+            🤖
+        </button>
+    </main>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+
+</html>

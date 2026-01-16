@@ -1,0 +1,133 @@
+/* Custom styles for Real Road Trip Planner - Premium Theme */
+:root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --glass: rgba(255, 255, 255, 0.75);
+    --glass-border: rgba(255, 255, 255, 0.3);
+}
+
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Glassmorphism */
+.glass {
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+}
+
+/* Animations */
+@keyframes slideIn {
+    from { transform: translateY(-100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.animate-slide-in { animation: slideIn 0.3s ease-out forwards; }
+.animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Map specific */
+#map {
+    height: 100%;
+    width: 100%;
+    transition: all 0.3s ease;
+}
+
+/* Google Places Autocomplete */
+.pac-container {
+    z-index: 10000 !important;
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    margin-top: 8px;
+    padding: 8px 0;
+}
+.pac-item {
+    padding: 10px 16px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.pac-item:hover { background-color: #f8fafc; }
+.pac-icon { margin-right: 12px; }
+
+/* AI Assistant Widget */
+#assistant-widget {
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Tab Active State */
+.tab-active {
+    color: var(--primary);
+    border-bottom: 2px solid var(--primary);
+}
+
+/* Utility for hidden but accessible */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+
+/* Accessibility: High Contrast Support */
+.high-contrast {
+    --primary: #0000ff;
+    --primary-dark: #00008b;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+}
+.high-contrast * {
+    border-color: #000000 !important;
+}
+
+/* Mobile Utilities */
+.scrollbar-none::-webkit-scrollbar {
+    display: none;
+}
+.scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Offline Banner */
+#offline-banner {
+    display: none;
+    background: #ef4444;
+    color: white;
+    text-align: center;
+    padding: 8px;
+    font-weight: bold;
+    z-index: 9999;
+}
+body.is-offline #offline-banner {
+    display: block;
+}

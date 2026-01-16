@@ -1,0 +1,20 @@
+{
+  "name": "road-trip-planner",
+  "version": "1.0.0",
+  "description": "Real Road Trip Planner",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5" 
+  }
+}
