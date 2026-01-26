@@ -1,6 +1,7 @@
-import { initMap, getMap, setHighContrast } from './map.js';
+
+import { initMap, getMap, setHighContrast, setDarkMode } from './map.js';
 import { initRouteServices, calculateRoute, getDirectionsRenderer } from './route.js';
-import { saveTrip, loadLastTrip, getHistory, clearHistory } from './storage.js';
+import { saveTrip, loadLastTrip, getHistory, clearHistory, updateTrip, deleteTrip, getSharedTrip } from './storage.js';
 import { calculateFuel } from './fuel.js';
 import { initPlacesService, findNearbyPlaces, searchFuelStations } from './places.js';
 import { toggleTraffic } from './traffic.js';
@@ -9,8 +10,13 @@ import { checkRiskZones } from './risk.js';
 // New Modules
 import { initI18n, t, formatDistance } from './i18n.js';
 import { fetchWeatherForRoute, updateWeatherUI, fetchInitialWeather, updateRouteWeatherForecast } from './weather.js';
+import { calculateNightDrivingRisk, updateNightDrivingUI } from './night-driving.js';
+import { initSafetyService, checkSafetyPoints, toggleSafetyVisibility } from './safety.js';
 import { initAssistant, setAssistantData } from './assistant.js';
 import { updateAnalytics, exportTrip } from './analytics.js';
+
+// Auth Module
+import { authState, login, register, logout, isAuthenticated } from './auth.js';
 
 // URL state
 import { selectRouteIndex } from './route.js';
@@ -21,14 +27,21 @@ import { selectRouteIndex } from './route.js';
 
 let activeTab = 'plan';
 let stopsCount = 0;
+let currentTripDetail = null;
+let selectedEmoji = '😊';
+let currentVehicleMode = localStorage.getItem('road_wizard_vehicle_mode') || 'car';
 
 const loadGoogleMaps = () => {
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    console.log("🔍 Checking API Key...", apiKey ? "Present" : "Missing");
     
     if (!apiKey || apiKey === 'YOUR_API_KEY') {
+        console.error("❌ API Key Missing or Invalid!");
         showNotification("⚠️ API Key Missing! Check .env", "error");
         return;
     }
+
+    console.log("📡 Injecting Google Maps script...");
 
     const script = document.createElement('script');
     script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&callback=initApp&libraries=places,geometry&v=weekly`;
@@ -37,45 +50,104 @@ const loadGoogleMaps = () => {
     document.head.appendChild(script);
 };
 
-window.initApp = () => {
-    const map = initMap();
-    initPlacesService(map);
-    initRouteServices();
-    initI18n();
-    initAssistant();
-    setupAutocompleteForBasicInputs();
-    fetchInitialWeather();
-    
-    // Listen for manual route changes (dragging)
-    getDirectionsRenderer().addListener('directions_changed', () => {
-        const result = getDirectionsRenderer().getDirections();
-        if (result && result.routes[0]) {
-            handleManualRouteUpdate(result.routes[0]);
+window.initApp = async () => {
+    console.log("🚀 Starting RoadWizard Pro Initialization...");
+    try {
+        // 1. Initialize Map FIRST (Highest Priority)
+        const map = initMap();
+        console.log("✅ Map Object Created");
+        
+        initPlacesService(map);
+        initRouteServices();
+        
+        // 2. Initialize secondary services
+        initI18n();
+        initAssistant();
+        setupAutocompleteForBasicInputs();
+        initSafetyService();
+
+        // 3. Update Auth UI
+        updateAuthUI();
+
+        // 4. Load Async Data (Wrapped so they don't block)
+        try {
+            fetchInitialWeather();
+            
+            const history = await getHistory();
+            updateAnalytics(history);
+            await renderHistory();
+            
+            const last = loadLastTrip();
+            if (last) restoreLastTrip(last);
+        } catch (dataErr) {
+            console.warn("⚠️ Data Sync Warning:", dataErr.message);
         }
-    });
+        
+        // 5. Map Listeners
+        getDirectionsRenderer().addListener('directions_changed', () => {
+            const result = getDirectionsRenderer().getDirections();
+            if (result && result.routes[0]) {
+                handleManualRouteUpdate(result.routes[0]);
+            }
+        });
 
-    // Map click to set points
-    map.addListener('click', (e) => {
-        handleMapClick(e.latLng);
-    });
+        map.addListener('click', (e) => {
+            handleMapClick(e.latLng);
+        });
 
-    // Load state
-    const history = getHistory();
-    updateAnalytics(history);
-    renderHistory();
-    
-    const last = loadLastTrip();
-    if (last) restoreLastTrip(last);
-    
-    // Check for shared URL
-    handleSharedUrl();
-
-    setupNetworkListeners();
-    console.log("RoadWizard Pro Initialized");
+        handleSharedUrl();
+        setupNetworkListeners();
+        
+        console.log("✨ RoadWizard Pro Fully Initialized");
+    } catch (coreErr) {
+        console.error("❌ CRITICAL INIT ERROR:", coreErr);
+        showNotification("Critical Error: Map failed to load. Check API Key.", "error");
+    }
 };
 
-const handleSharedUrl = () => {
+const updateAuthUI = () => {
+    const loggedOutSidebar = document.getElementById('auth-logged-out');
+    const loggedInSidebar = document.getElementById('auth-logged-in');
+    const loggedOutSettings = document.getElementById('settings-auth-logged-out');
+    const loggedInSettings = document.getElementById('settings-auth-logged-in');
+    
+    const isAuth = isAuthenticated();
+
+    if (isAuth) {
+        if (loggedOutSidebar) loggedOutSidebar.classList.add('hidden');
+        if (loggedInSidebar) {
+            loggedInSidebar.classList.remove('hidden');
+            document.getElementById('user-email').innerText = authState.user.email;
+            document.getElementById('user-initials').innerText = authState.user.email[0].toUpperCase();
+        }
+        if (loggedOutSettings) loggedOutSettings.classList.add('hidden');
+        if (loggedInSettings) loggedInSettings.classList.remove('hidden');
+    } else {
+        if (loggedOutSidebar) loggedOutSidebar.classList.remove('hidden');
+        if (loggedInSidebar) loggedInSidebar.classList.add('hidden');
+        if (loggedOutSettings) loggedOutSettings.classList.remove('hidden');
+        if (loggedInSettings) loggedInSettings.classList.add('hidden');
+    }
+    
+    // Refresh history when auth state changes
+    renderHistory();
+};
+
+const handleSharedUrl = async () => {
     const params = new URLSearchParams(window.location.search);
+    const sharedId = params.get('share');
+    
+    if (sharedId) {
+        showNotification("Loading shared journey...", "success");
+        const sharedTrip = await getSharedTrip(sharedId);
+        if (sharedTrip) {
+            restoreSharedTrip(sharedTrip);
+        } else {
+            showNotification("Shared trip not found or expired.", "error");
+        }
+        return;
+    }
+
     const start = params.get('start');
     const end = params.get('end');
     const stops = params.get('stops');
@@ -98,6 +170,20 @@ const handleSharedUrl = () => {
     }
 };
 
+const restoreSharedTrip = (trip) => {
+    document.getElementById('start-input').value = trip.start;
+    document.getElementById('dest-input').value = trip.end;
+    if (trip.waypoints && trip.waypoints.length > 0) {
+        trip.waypoints.forEach(w => {
+            addStopInput();
+            const inputs = document.querySelectorAll('#stops-container input');
+            inputs[inputs.length - 1].value = w;
+        });
+    }
+    handleRouteGeneration({ preventDefault: () => {} });
+    showNotification(`Viewing journey: ${trip.name}`, "success");
+};
+
 const updateUrlParams = (start, end, waypoints) => {
     const params = new URLSearchParams();
     params.set('start', start);
@@ -112,11 +198,76 @@ const updateUrlParams = (start, end, waypoints) => {
  * UI EVENT LISTENERS
  */
 document.addEventListener('DOMContentLoaded', () => {
+    console.log("📅 DOMContentLoaded Event Fired");
     loadGoogleMaps();
 
     // Tab Switching
     document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Dark Mode Logic
+    const themeToggle = document.getElementById('dark-mode-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const themeStatus = document.getElementById('theme-status');
+
+    const applyTheme = (isDark) => {
+        if (isDark) {
+            document.documentElement.classList.add('dark');
+            if(themeStatus) themeStatus.innerText = 'Dark';
+            if(themeToggle) themeToggle.checked = true;
+        } else {
+            document.documentElement.classList.remove('dark');
+            if(themeStatus) themeStatus.innerText = 'Light';
+            if(themeToggle) themeToggle.checked = false;
+        }
+        localStorage.setItem('road_wizard_theme', isDark ? 'dark' : 'light');
+        setDarkMode(isDark);
+    };
+
+    // Load saved theme
+    const savedTheme = localStorage.getItem('road_wizard_theme');
+    applyTheme(savedTheme === 'dark');
+
+    themeToggle?.addEventListener('change', () => {
+        applyTheme(themeToggle.checked);
+        showNotification(`${themeToggle.checked ? 'Night' : 'Day'} mode activated`, "success");
+    });
+
+    // Auth Listeners
+    document.getElementById('sign-in-btn')?.addEventListener('click', () => {
+        document.getElementById('auth-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('close-auth-btn')?.addEventListener('click', () => {
+        document.getElementById('auth-modal').classList.add('hidden');
+    });
+
+    document.getElementById('sign-out-btn')?.addEventListener('click', logout);
+
+    let isRegistering = false;
+    document.getElementById('auth-toggle-btn')?.addEventListener('click', () => {
+        isRegistering = !isRegistering;
+        document.getElementById('auth-title').innerText = isRegistering ? 'Create Account' : 'Welcome Back';
+        document.getElementById('auth-submit-btn').innerText = isRegistering ? 'SIGN UP' : 'CONTINUE';
+        document.getElementById('auth-toggle-btn').innerHTML = isRegistering ? 'Already have an account? <span class="text-blue-600">Sign In</span>' : "Don't have an account? <span class=\"text-blue-600\">Sign Up</span>";
+    });
+
+    document.getElementById('auth-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('auth-email').value;
+        const password = document.getElementById('auth-password').value;
+        
+        const result = isRegistering ? await register(email, password) : await login(email, password);
+        
+        if (result.success) {
+            document.getElementById('auth-modal').classList.add('hidden');
+            showNotification(`Welcome, ${email}!`, "success");
+            updateAuthUI();
+            await renderHistory();
+        } else {
+            showNotification(result.message, "error");
+        }
     });
 
     // Multi-stop Management
@@ -131,6 +282,88 @@ document.addEventListener('DOMContentLoaded', () => {
         form.addEventListener('submit', handleRouteGeneration);
     }
 
+    // Modal Details Listeners
+    document.getElementById('close-detail-btn')?.addEventListener('click', () => {
+        document.getElementById('trip-detail-modal').classList.add('hidden');
+    });
+
+    // Review Logic
+    document.querySelectorAll('.emoji-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            selectedEmoji = btn.dataset.emoji;
+            document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50'));
+            btn.classList.add('ring-2', 'ring-blue-500', 'bg-blue-50');
+        });
+    });
+
+    document.getElementById('review-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentTripDetail) return;
+
+        const text = document.getElementById('review-text').value;
+        const review = {
+            emoji: selectedEmoji,
+            text: text,
+            date: new Date(),
+            rating: 5 // Default
+        };
+
+        const updated = await updateTrip(currentTripDetail._id, { review });
+        if (updated) {
+            currentTripDetail = updated;
+            showReviewDisplay(updated.review);
+            showNotification("Review saved!", "success");
+            await renderHistory();
+        }
+    });
+
+    document.getElementById('edit-review-btn')?.addEventListener('click', () => {
+        document.getElementById('review-display').classList.add('hidden');
+        document.getElementById('review-form').classList.remove('hidden');
+    });
+
+    // Sharing Logic
+    document.getElementById('share-link-btn')?.addEventListener('click', () => {
+        if (!currentTripDetail) return;
+        updateTrip(currentTripDetail._id, { isPublic: true }).then(() => {
+            const url = `${window.location.origin}${window.location.pathname}?share=${currentTripDetail._id}`;
+            navigator.clipboard.writeText(url);
+            showNotification("Share link copied to clipboard!", "success");
+        });
+    });
+
+    document.getElementById('share-whatsapp-btn')?.addEventListener('click', () => {
+        if (!currentTripDetail) return;
+        updateTrip(currentTripDetail._id, { isPublic: true }).then(() => {
+            const url = `${window.location.origin}${window.location.pathname}?share=${currentTripDetail._id}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent("Check out my road trip plan on RoadWizard Pro! " + url)}`);
+        });
+    });
+
+    document.getElementById('delete-trip-btn')?.addEventListener('click', async () => {
+        if (!currentTripDetail) return;
+        if (confirm("Permanently delete this trip?")) {
+            await deleteTrip(currentTripDetail._id);
+            document.getElementById('trip-detail-modal').classList.add('hidden');
+            showNotification("Trip deleted.", "success");
+            await renderHistory();
+        }
+    });
+
+    // Timing Configuration
+    const timeInput = document.getElementById('departure-time');
+    const resetTimeBtn = document.getElementById('reset-time-btn');
+    
+    if (timeInput) {
+        const updateNow = () => {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            timeInput.value = now.toISOString().slice(0, 16);
+        };
+        updateNow();
+        resetTimeBtn?.addEventListener('click', updateNow);
+    }
+
     // Traffic Toggle
     document.getElementById('traffic-toggle')?.addEventListener('change', (e) => {
         toggleTraffic(getMap(), e.target.checked);
@@ -143,11 +376,21 @@ document.addEventListener('DOMContentLoaded', () => {
         setHighContrast(isHC);
     });
 
+    // Safety Awareness Toggle
+    document.getElementById('safety-toggle')?.addEventListener('change', (e) => {
+        toggleSafetyVisibility(e.target.checked);
+        const results = getDirectionsRenderer().getDirections();
+        if (results && results.routes[0]) {
+            const detectedPoints = checkSafetyPoints(getMap(), results.routes[0]);
+            updateSafetyUI(detectedPoints);
+        }
+    });
+
     // Actions
-    document.getElementById('clear-history-btn')?.addEventListener('click', () => {
+    document.getElementById('clear-history-btn')?.addEventListener('click', async () => {
         if (confirm("Clear all trip history?")) {
-            clearHistory();
-            renderHistory();
+            await clearHistory();
+            await renderHistory();
             updateAnalytics([]);
         }
     });
@@ -186,6 +429,46 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // Vehicle Mode Toggle
+    const carBtn = document.getElementById('mode-car');
+    const bikeBtn = document.getElementById('mode-bike');
+    let recalcTimeout;
+
+    const setVehicleMode = (mode, shouldRecalc = true) => {
+        currentVehicleMode = mode;
+        localStorage.setItem('road_wizard_vehicle_mode', mode);
+
+        // Update UI
+        if (mode === 'car') {
+            carBtn?.classList.add('bg-white', 'shadow-sm', 'text-blue-600', 'border', 'border-slate-200');
+            carBtn?.classList.remove('text-slate-500');
+            bikeBtn?.classList.remove('bg-white', 'shadow-sm', 'text-blue-600', 'border', 'border-slate-200');
+            bikeBtn?.classList.add('text-slate-500');
+        } else {
+            bikeBtn?.classList.add('bg-white', 'shadow-sm', 'text-blue-600', 'border', 'border-slate-200');
+            bikeBtn?.classList.remove('text-slate-500');
+            carBtn?.classList.remove('bg-white', 'shadow-sm', 'text-blue-600', 'border', 'border-slate-200');
+            carBtn?.classList.add('text-slate-500');
+        }
+
+        if (shouldRecalc) {
+            clearTimeout(recalcTimeout);
+            recalcTimeout = setTimeout(() => {
+                const start = document.getElementById('start-input').value;
+                const end = document.getElementById('dest-input').value;
+                if (start && end) {
+                    handleRouteGeneration({ preventDefault: () => { } });
+                }
+            }, 400); // 400ms debounce
+        }
+    };
+
+    carBtn?.addEventListener('click', () => setVehicleMode('car'));
+    bikeBtn?.addEventListener('click', () => setVehicleMode('bike'));
+
+    // Initial state set silently
+    setVehicleMode(currentVehicleMode, false);
 });
 
 /**
@@ -262,7 +545,8 @@ async function handleRouteGeneration(e) {
         const start = document.getElementById('start-input').value;
         const end = document.getElementById('dest-input').value;
         const optimization = document.getElementById('route-optimize').value;
-        
+        const vehicleMode = currentVehicleMode;
+
         // Collect waypoints
         const waypoints = [];
         document.querySelectorAll('#stops-container input').forEach(inp => {
@@ -270,8 +554,11 @@ async function handleRouteGeneration(e) {
         });
 
         // Determine options based on optimization choice
-        let routeOptions = { optimizeWaypoints: true };
-        
+        let routeOptions = { 
+            optimizeWaypoints: true,
+            vehicleMode: vehicleMode 
+        };
+
         if (optimization === 'fastest') {
             routeOptions.useTraffic = true;
         } else if (optimization === 'shortest') {
@@ -332,6 +619,7 @@ async function handleRouteGeneration(e) {
 
         // Update Results UI
         document.getElementById('results').classList.remove('opacity-0');
+        document.getElementById('vehicle-icon-display').innerText = vehicleMode === 'car' ? '🚗' : '🏍️';
         document.getElementById('distance-display').innerText = stats.distanceText;
         document.getElementById('duration-display').innerText = stats.durationText;
 
@@ -349,6 +637,10 @@ async function handleRouteGeneration(e) {
         const detectedRisks = checkRiskZones(getMap(), route);
         updateRiskUI(detectedRisks);
 
+        // Safety Awareness Detection (Speed Cameras & Police)
+        const safetyPoints = checkSafetyPoints(getMap(), route);
+        updateSafetyUI(safetyPoints);
+
         // Update URL
         updateUrlParams(start, end, waypoints);
 
@@ -365,8 +657,15 @@ async function handleRouteGeneration(e) {
             endAddress: end
         });
 
+        // Night Driving Risk
+        const departureTimeVal = document.getElementById('departure-time').value;
+        const departureDate = departureTimeVal ? new Date(departureTimeVal) : new Date();
+        
+        const nightRisk = await calculateNightDrivingRisk(route, departureDate);
+        updateNightDrivingUI(nightRisk);
+
         // Update Analytics Preview
-        updateAnalytics(getHistory(), {
+        updateAnalytics(await getHistory(), {
             start: start,
             end: end,
             distance: stats.distanceText,
@@ -476,6 +775,14 @@ const renderAlternatives = (response, selectedIndex = 0) => {
             });
         });
 
+        // Night Driving Risk for different route
+        const departureTimeVal = document.getElementById('departure-time').value;
+        const departureDate = departureTimeVal ? new Date(departureTimeVal) : new Date();
+        
+        calculateNightDrivingRisk(response.routes[index], departureDate).then(risk => {
+            updateNightDrivingUI(risk);
+        });
+
         // Update Assistant
         setAssistantData({
             end: document.getElementById('dest-input').value,
@@ -489,6 +796,10 @@ const renderAlternatives = (response, selectedIndex = 0) => {
         // Update Risk Zones for different route
         const detectedRisks = checkRiskZones(getMap(), response.routes[index]);
         updateRiskUI(detectedRisks);
+
+        // Update Safety Points for different route
+        const safetyPoints = checkSafetyPoints(getMap(), response.routes[index]);
+        updateSafetyUI(safetyPoints);
     };
 };
 
@@ -507,48 +818,115 @@ const setupAutocomplete = (el) => {
     ac.bindTo('bounds', getMap());
 };
 
-const renderHistory = () => {
+const renderHistory = async () => {
     const list = document.getElementById('saved-trips-list');
-    const history = getHistory();
+    const history = await getHistory();
     
+    // Update dashboard while we have the data
+    updateAnalytics(history);
+
     if (history.length === 0) {
-        list.innerHTML = '<div class="text-center py-12 text-slate-400 text-xs text-balance">No stored journeys yet. Your adventures will appear here.</div>';
+        list.innerHTML = `<div class="text-center py-12 text-slate-400 text-xs text-balance">
+            ${isAuthenticated() ? "No stored journeys yet. Your adventures will appear here." : "Sign in to save and access your journeys across devices."}
+        </div>`;
         return;
     }
 
-    list.innerHTML = history.reverse().map(trip => `
-        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 hover:border-blue-200 transition-all group cursor-pointer" onclick="window.restoreTrip('${trip.id}')">
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">${trip.distance}</span>
-                <span class="text-[8px] text-slate-400 font-bold uppercase">${new Date(trip.date).toLocaleDateString()}</span>
+    list.innerHTML = history.map(trip => {
+        const id = trip._id || trip.id;
+        return `
+            <div class="p-4 bg-white rounded-2xl border border-slate-100 hover:border-blue-200 transition-all group cursor-pointer shadow-sm mb-3" onclick="window.showTripDetails('${id}')">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">${trip.distance}</span>
+                    <div class="flex items-center gap-2">
+                        ${trip.review ? `<span class="text-xs">${trip.review.emoji}</span>` : ''}
+                        <span class="text-[8px] text-slate-400 font-bold uppercase">${new Date(trip.date).toLocaleDateString()}</span>
+                    </div>
+                </div>
+                <div class="text-xs font-bold text-slate-700 mb-1 group-hover:text-blue-700 transition-colors uppercase truncate">→ ${trip.end}</div>
+                <div class="text-[10px] text-slate-400 font-medium truncate">${trip.start}</div>
             </div>
-            <div class="text-xs font-bold text-slate-700 mb-1 group-hover:text-blue-700 transition-colors">→ ${trip.end}</div>
-            <div class="text-[10px] text-slate-400 font-medium">${trip.start}</div>
-        </div>
-    `).join('');
+        `;
+    }).join('');
 };
 
-const saveCurrentTrip = () => {
+window.showTripDetails = async (id) => {
+    const history = await getHistory();
+    const trip = history.find(t => (t._id === id || t.id === id));
+    if (!trip) return;
+
+    currentTripDetail = trip;
+    document.getElementById('detail-trip-name').innerText = `Expedition to ${trip.end}`;
+    document.getElementById('detail-trip-date').innerText = new Date(trip.date).toDateString();
+    document.getElementById('detail-dist').innerText = trip.distance;
+    document.getElementById('detail-dur').innerText = trip.duration;
+    document.getElementById('detail-fuel').innerText = trip.fuelCost;
+    
+    // Itinerary
+    const itinerary = [trip.start, ...(trip.waypoints || []), trip.end];
+    document.getElementById('detail-itinerary').innerHTML = itinerary.map((loc, i) => `
+        <div class="flex items-center gap-3">
+            <div class="w-2 h-2 rounded-full ${i === 0 ? 'bg-blue-500' : (i === itinerary.length - 1 ? 'bg-red-500' : 'bg-slate-300')}"></div>
+            <span class="text-xs font-medium text-slate-700">${loc || 'Unknown Point'}</span>
+        </div>
+    `).join('');
+
+    // Review logic
+    if (trip.review) {
+        showReviewDisplay(trip.review);
+    } else {
+        document.getElementById('review-display').classList.add('hidden');
+        document.getElementById('review-form').classList.remove('hidden');
+        document.getElementById('review-text').value = '';
+        selectedEmoji = '😊';
+        document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50'));
+    }
+
+    document.getElementById('trip-detail-modal').classList.remove('hidden');
+};
+
+const showReviewDisplay = (review) => {
+    document.getElementById('review-form').classList.add('hidden');
+    document.getElementById('review-display').classList.remove('hidden');
+    document.getElementById('display-emoji').innerText = review.emoji || '😊';
+    document.getElementById('display-text').innerText = review.text || 'No comments provided.';
+};
+
+const saveCurrentTrip = async () => {
+    if (!isAuthenticated()) {
+        showNotification("Please sign in to save trips permanently!", "warning");
+        document.getElementById('auth-modal').classList.remove('hidden');
+        return;
+    }
+
     const start = document.getElementById('start-input').value;
     const end = document.getElementById('dest-input').value;
     const dist = document.getElementById('distance-display').innerText;
     
     if (dist === '--') return showNotification("Calculate a route first!", "warning");
 
+    const waypoints = Array.from(document.querySelectorAll('#stops-container input')).map(i => i.value).filter(v => !!v);
+
     const trip = {
-        id: Date.now().toString(),
         start,
         end,
         distance: dist,
         duration: document.getElementById('duration-display').innerText,
-        fuelCost: document.getElementById('fuel-cost-display').innerText
+        fuelCost: document.getElementById('fuel-cost-display').innerText,
+        waypoints,
+        date: new Date()
     };
 
-    saveTrip(trip).then(() => {
-        showNotification("Trip saved to history!", "success");
-        renderHistory();
-        updateAnalytics(getHistory());
-    });
+    showNotification("Synchronizing with cloud...", "success");
+
+    const result = await saveTrip(trip);
+    if (result.success) {
+        showNotification("Journey saved successfully!", "success");
+        await renderHistory();
+        switchTab('saved');
+    } else {
+        showNotification(result.message || "Cloud sync failed.", "error");
+    }
 };
 
 const setupNetworkListeners = () => {
@@ -581,8 +959,9 @@ const showNotification = (msg, type) => {
 };
 
 // Global for history onclick
-window.restoreTrip = (id) => {
-    const trip = getHistory().find(t => t.id === id);
+window.restoreTrip = async (id) => {
+    const history = await getHistory();
+    const trip = history.find(t => (t._id === id || t.id === id));
     if (trip) {
         document.getElementById('start-input').value = trip.start;
         document.getElementById('dest-input').value = trip.end;
@@ -600,7 +979,7 @@ const restoreLastTrip = (trip) => {
  * Interactive Map Handlers
  */
 
-const handleManualRouteUpdate = (route) => {
+const handleManualRouteUpdate = async (route) => {
     const stats = calculateRouteStats(route);
     const end = document.getElementById('dest-input').value;
 
@@ -629,9 +1008,21 @@ const handleManualRouteUpdate = (route) => {
         });
     });
 
+    // Night Driving Risk Update for manual change
+    const departureTimeVal = document.getElementById('departure-time').value;
+    const departureDate = departureTimeVal ? new Date(departureTimeVal) : new Date();
+    
+    calculateNightDrivingRisk(route, departureDate).then(risk => {
+        updateNightDrivingUI(risk);
+    });
+
     // Risk Check for new path
     const detectedRisks = checkRiskZones(getMap(), route);
     updateRiskUI(detectedRisks);
+
+    // Safety Check for new path
+    const safetyPoints = checkSafetyPoints(getMap(), route);
+    updateSafetyUI(safetyPoints);
 
     // AI Assistant Update
     setAssistantData({
@@ -642,7 +1033,7 @@ const handleManualRouteUpdate = (route) => {
     });
 
     // Analytics Update
-    updateAnalytics(getHistory(), {
+    updateAnalytics(await getHistory(), {
         start: document.getElementById('start-input').value,
         end: end,
         distance: stats.distanceText,
@@ -675,6 +1066,40 @@ const updateRiskUI = (detectedZones) => {
     // Add a pulsing animation to catch attention
     riskContainer.classList.add('animate-pulse');
     setTimeout(() => riskContainer.classList.remove('animate-pulse'), 3000);
+};
+
+const updateSafetyUI = (points) => {
+    const container = document.getElementById('safety-alerts');
+    const list = document.getElementById('safety-alerts-list');
+
+    if (!points || points.length === 0) {
+        container.classList.add('hidden');
+        return;
+    }
+
+    container.classList.remove('hidden');
+    list.innerHTML = points.map(p => {
+        const isCamera = p.type === 'speed_camera';
+        const distanceText = p.distance.toFixed(1) + " km";
+        return `
+            <li class="flex items-start justify-between gap-2 p-2 bg-white/50 rounded-xl border border-blue-100/50">
+                <div class="flex items-start gap-2">
+                    <span class="text-sm">${isCamera ? '📸' : '👮'}</span>
+                    <div>
+                        <div class="text-[10px] font-bold text-slate-800">${p.description}</div>
+                        <div class="text-[8px] text-slate-400 capitalize">${p.type.replace('_', ' ')} ahead</div>
+                    </div>
+                </div>
+                <div class="text-[10px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full self-center">
+                    ${distanceText}
+                </div>
+            </li>
+        `;
+    }).join('');
+
+    // Highlight the container briefly
+    container.classList.add('ring-2', 'ring-blue-400', 'ring-opacity-50');
+    setTimeout(() => container.classList.remove('ring-2', 'ring-blue-400', 'ring-opacity-50'), 2000);
 };
 
 const handleMapClick = (latLng) => {

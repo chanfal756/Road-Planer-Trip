@@ -1,0 +1,200 @@
+# APK Builder Script for Android Project
+# Save this as Build-APK.ps1 in your project directory
+
+param(
+    [string]$ProjectPath = "C:\Users\Anfal\Desktop\road map",
+    [switch]$CleanBuild = $false,
+    [switch]$DebugBuild = $false,
+    [switch]$ReleaseBuild = $false
+)
+
+# Function to display colored output
+function Write-ColorOutput {
+    param(
+        [string]$Message,
+        [ConsoleColor]$Color = "White"
+    )
+    Write-Host $Message -ForegroundColor $Color
+}
+
+# Function to check directory structure
+function Check-ProjectStructure {
+    param([string]$Path)
+    
+    Write-ColorOutput "`n=== Checking Project Structure ===" -Color Cyan
+    
+    # Check if directory exists
+    if (-not (Test-Path $Path)) {
+        Write-ColorOutput "ERROR: Directory not found: $Path" -Color Red
+        return $false
+    }
+    
+    Write-ColorOutput "Project path: $Path" -Color Green
+    
+    # Check for key Android project files and directories
+    $requiredItems = @(
+        "app\build.gradle",
+        "app\src\main\AndroidManifest.xml",
+        "app\src\main\java",
+        "app\src\main\res",
+        "gradlew.bat",
+        "settings.gradle",
+        "build.gradle"
+    )
+    
+    $missingItems = @()
+    foreach ($item in $requiredItems) {
+        $fullPath = Join-Path $Path $item
+        if (-not (Test-Path $fullPath)) {
+            $missingItems += $item
+            Write-ColorOutput "  MISSING: $item" -Color Yellow
+        } else {
+            Write-ColorOutput "  FOUND: $item" -Color Green
+        }
+    }
+    
+    if ($missingItems.Count -gt 0) {
+        Write-ColorOutput "`nWARNING: Some required files/directories are missing!" -Color Yellow
+        return $false
+    }
+    
+    return $true
+}
+
+# Function to list project files
+function Show-ProjectFiles {
+    param([string]$Path)
+    
+    Write-ColorOutput "`n=== Project File Tree ===" -Color Cyan
+    
+    # Show key directories and files
+    $keyDirs = @("app\", "gradle\", "app\src\main\", "app\src\main\res\")
+    
+    foreach ($dir in $keyDirs) {
+        $fullDir = Join-Path $Path $dir
+        if (Test-Path $fullDir) {
+            Write-ColorOutput "`nDirectory: $dir" -Color Magenta
+            $files = Get-ChildItem $fullDir -File -Recurse -Depth 1 | Select-Object -First 10
+            foreach ($file in $files) {
+                Write-Host "  $($file.Name) ($($file.Length/1KB) KB)"
+            }
+            if ((Get-ChildItem $fullDir -Recurse -Depth 1).Count -gt 10) {
+                Write-Host "  ... and more files"
+            }
+        }
+    }
+}
+
+# Function to build APK
+function Build-APK {
+    param([string]$Path)
+    
+    Write-ColorOutput "`n=== Building APK ===" -Color Cyan
+    
+    # Check Gradle wrapper
+    $gradlewPath = Join-Path $Path "gradlew.bat"
+    if (-not (Test-Path $gradlewPath)) {
+        Write-ColorOutput "ERROR: gradlew.bat not found!" -Color Red
+        return $false
+    }
+    
+    # Set build type
+    $buildType = "debug"
+    if ($ReleaseBuild) {
+        $buildType = "release"
+    }
+    
+    Write-ColorOutput "Building $buildType APK..." -Color Yellow
+    
+    try {
+        # Change to project directory
+        Push-Location $Path
+        
+        # Clean if requested
+        if ($CleanBuild) {
+            Write-ColorOutput "Cleaning project..." -Color Yellow
+            & .\gradlew.bat clean
+            if ($LASTEXITCODE -ne 0) {
+                throw "Clean failed"
+            }
+        }
+        
+        # Build APK
+        Write-ColorOutput "Building APK (this may take several minutes)..." -Color Yellow
+        & .\gradlew.bat "assemble$($buildType.Substring(0,1).ToUpper() + $buildType.Substring(1))"
+        
+        if ($LASTEXITCODE -eq 0) {
+            Write-ColorOutput "`n✓ BUILD SUCCESSFUL!" -Color Green
+            
+            # Find and display APK location
+            $apkDir = Join-Path $Path "app\build\outputs\apk"
+            if (Test-Path $apkDir) {
+                $apks = Get-ChildItem $apkDir -Filter "*.apk" -Recurse
+                if ($apks.Count -gt 0) {
+                    Write-ColorOutput "`nGenerated APKs:" -Color Cyan
+                    foreach ($apk in $apks) {
+                        Write-ColorOutput "  $($apk.FullName)" -Color Green
+                        Write-Host "    Size: $([math]::Round($apk.Length/1MB, 2)) MB"
+                        Write-Host "    Modified: $($apk.LastWriteTime)"
+                    }
+                } else {
+                    Write-ColorOutput "No APK files found in output directory" -Color Yellow
+                }
+            }
+            return $true
+        } else {
+            throw "Build failed with exit code $LASTEXITCODE"
+        }
+    }
+    catch {
+        Write-ColorOutput "`n✗ BUILD FAILED: $_" -Color Red
+        return $false
+    }
+    finally {
+        Pop-Location
+    }
+}
+
+# Function to show build variants
+function Show-BuildVariants {
+    param([string]$Path)
+    
+    Write-ColorOutput "`n=== Available Build Variants ===" -Color Cyan
+    
+    try {
+        Push-Location $Path
+        & .\gradlew.bat tasks | Select-String "assemble"
+    }
+    catch {
+        Write-ColorOutput "Could not retrieve build variants" -Color Yellow
+    }
+    finally {
+        Pop-Location
+    }
+}
+
+# Main execution
+Write-ColorOutput "=======================================" -Color Cyan
+Write-ColorOutput "    ANDROID APK BUILDER FOR POWERSHELL" -Color Cyan
+Write-ColorOutput "=======================================" -Color Cyan
+
+# Check project structure
+if (Check-ProjectStructure -Path $ProjectPath) {
+    # Show project files
+    Show-ProjectFiles -Path $ProjectPath
+    
+    # Show build variants
+    Show-BuildVariants -Path $ProjectPath
+    
+    # Build APK
+    if ($DebugBuild -or $ReleaseBuild) {
+        Build-APK -Path $ProjectPath
+    } else {
+        Write-ColorOutput "`nSpecify build type:" -Color Yellow
+        Write-Host "  -DebugBuild    : Build debug APK"
+        Write-Host "  -ReleaseBuild  : Build release APK"
+        Write-Host "`nExample: .\Build-APK.ps1 -ProjectPath '$ProjectPath' -DebugBuild -CleanBuild"
+    }
+} else {
+    Write-ColorOutput "`nCannot proceed with build due to missing files/directories." -Color Red
+}

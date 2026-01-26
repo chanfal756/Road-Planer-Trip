@@ -32,12 +32,19 @@ export const calculateRoute = (origin, destination, waypoints = [], options = {}
         stopover: true
     }));
 
+    // Determine Travel Mode
+    let travelMode = google.maps.TravelMode.DRIVING;
+    if (options.vehicleMode === 'bike') {
+        // Try TWO_WHEELER if available (specific regions), fallback to BICYCLING or DRIVING
+        travelMode = google.maps.TravelMode.TWO_WHEELER || google.maps.TravelMode.DRIVING;
+    }
+
     const request = {
         origin: origin,
         destination: destination,
         waypoints: googleWaypoints,
         optimizeWaypoints: options.optimizeWaypoints ?? true,
-        travelMode: google.maps.TravelMode.DRIVING,
+        travelMode: travelMode,
         provideRouteAlternatives: true,
         avoidHighways: options.avoidHighways ?? false,
         avoidTolls: options.avoidTolls ?? false
@@ -65,7 +72,7 @@ export const calculateRoute = (origin, destination, waypoints = [], options = {}
 
 const handleRouteError = (status) => {
     const errors = {
-        'ZERO_RESULTS': "No drivable route found between these points.",
+        'ZERO_RESULTS': "No route found. Try switching vehicle mode or checking if the route is accessible by your vehicle.",
         'NOT_FOUND': "One of the locations could not be identified.",
         'OVER_QUERY_LIMIT': "API usage limit reached. Check billing.",
         'REQUEST_DENIED': "Google Maps request denied. Check API activation.",

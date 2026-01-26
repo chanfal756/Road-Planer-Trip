@@ -51,5 +51,12 @@ RoadWizard Pro is a state-of-the-art, production-grade road trip planning applic
 *   **High Contrast Mode**: Accessible viewing options for better visibility in different lighting.
 *   **iCloud Sync Simulation**: A visual sync indicator for that premium, cloud-connected feel.
 
+## 🛡️ 8. Road Safety & Awareness
+*   **Speed Camera Detection**: Real-time alerts for fixed speed cameras along your route.
+*   **Police Checkpoint Warnings**: Proximity-based notifications for police zones and checkpoints.
+*   **Distance-to-Marker**: Precise distance countdowns (in KM) for each upcoming safety point.
+*   **Contextual Map Markers**: Distinctive, high-visibility icons (📸/👮) integrated directly into the travel map with detailed info windows.
+*   **User Controllable**: Toggle safety visibility on/off via core preferences for a customized navigation experience.
+
 ---
 *Built for the modern explorer. RoadWizard Pro.*

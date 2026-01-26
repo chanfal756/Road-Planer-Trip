@@ -33,8 +33,14 @@ html, body {
     to { opacity: 1; }
 }
 
+@keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
 .animate-slide-in { animation: slideIn 0.3s ease-out forwards; }
 .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+.animate-slide-up { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
@@ -130,4 +136,56 @@ html, body {
 }
 body.is-offline #offline-banner {
     display: block;
+}
+/* Dark Mode Support */
+.dark body {
+    background-color: #0f172a !important;
+    color: #f1f5f9 !important;
+}
+
+.dark aside {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+}
+
+.dark .bg-white {
+    background-color: #1e293b !important;
+}
+
+.dark .bg-slate-50 {
+    background-color: #0f172a !important;
+}
+
+.dark .text-slate-800 {
+    color: #f1f5f9 !important;
+}
+
+.dark .text-slate-700 {
+    color: #cbd5e1 !important;
+}
+
+.dark .text-slate-400 {
+    color: #64748b !important;
+}
+
+.dark .border-slate-100 {
+    border-color: #334155 !important;
+}
+
+.dark .glass {
+    background: rgba(30, 41, 59, 0.7);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Scrollbar Dark Mode */
+.dark ::-webkit-scrollbar-track {
+    background: #1e293b;
+}
+.dark ::-webkit-scrollbar-thumb {
+    background: #334155;
+}
+
+/* Fix for icons and indicators */
+.dark .bg-blue-50 {
+    background-color: rgba(37, 99, 235, 0.1) !important;
 }

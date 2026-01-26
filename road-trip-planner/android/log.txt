@@ -1,0 +1,25 @@
+
+[Incubating] Problems report is available at: file:///C:/Users/Anfal/Desktop/road%20map/road-trip-planner/android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Script 'C:\Users\Anfal\Desktop\road map\road-trip-planner\android\variables.gradle' line: 1
+
+* What went wrong:
+Could not compile script 'C:\Users\Anfal\Desktop\road map\road-trip-planner\android\variables.gradle'.
+> startup failed:
+  script 'C:\Users\Anfal\Desktop\road map\road-trip-planner\android\variables.gradle': 1: Unexpected character: '?' @ line 1, column 1.
+     ?ext {
+     ^
+  
+  1 error
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 8s
