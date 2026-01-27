@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real Road Trip Planner</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+
+<body class="overflow-hidden">
+
+    <div id="notification"></div>
+
+    <div class="flex app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar overflow-y-auto">
+            <div class="header">
+                <h1>🚗 Real Road Trip Planner</h1>
+                <p class="text-sm text-gray-400 mt-1">Plan your journey with ease</p>
+            </div>
+
+            <form id="route-form" class="space-y-4">
+                <div class="input-group">
+                    <label for="start-input">Starting Point</label>
+                    <input type="text" id="start-input" placeholder="Origin City" required>
+                </div>
+
+                <div id="stops-container" class="space-y-3"></div>
+
+                <button type="button" id="add-stop-btn"
+                    class="w-full py-2 bg-gray-50 border-2 border-dashed border-gray-200 text-gray-500 rounded-lg text-xs font-bold hover:bg-gray-100 transition-all">
+                    + Add Intelligent Stop
+                </button>
+
+                <div class="input-group">
+                    <label for="dest-input">Destination</label>
+                    <input type="text" id="dest-input" placeholder="Target Location" required>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="input-group !mb-0">
+                        <label>Vehicle</label>
+                        <select id="vehicle-mode"
+                            class="w-full p-2 border-2 border-slate-100 rounded-lg text-xs font-bold">
+                            <option value="car">🚗 Car</option>
+                            <option value="bike">🏍️ Bike</option>
+                        </select>
+                    </div>
+                    <div class="input-group !mb-0">
+                        <label>Goal</label>
+                        <select id="route-optimize"
+                            class="w-full p-2 border-2 border-slate-100 rounded-lg text-xs font-bold">
+                            <option value="fastest">🚀 Fastest</option>
+                            <option value="shortest">📏 Shortest</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-emerald-50 rounded-xl space-y-2 border border-emerald-100">
+                    <h4 class="text-[10px] font-bold text-emerald-600 uppercase">Fuel Economics</h4>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[8px] font-bold text-emerald-400 block mb-1">Avg KM/L</label>
+                            <input type="number" id="fuel-avg" value="12"
+                                class="w-full p-2 text-xs border-none rounded-lg bg-white">
+                        </div>
+                        <div>
+                            <label class="text-[8px] font-bold text-emerald-400 block mb-1">Price / L</label>
+                            <input type="number" id="fuel-price" value="280"
+                                class="w-full p-2 text-xs border-none rounded-lg bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-calculate" class="btn-calculate">
+                    Build My Journey 🚀
+                </button>
+            </form>
+
+            <div id="results" class="results animate-pulse-once">
+                <h3 class="text-lg font-bold mb-4 text-blue-600">Route Summary</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-white p-3 rounded-lg border border-slate-100">
+                        <span class="text-[10px] text-gray-400 font-bold uppercase block">Distance</span>
+                        <span id="distance-display" class="font-bold text-slate-700">-- km</span>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-slate-100">
+                        <span class="text-[10px] text-gray-400 font-bold uppercase block">Duration</span>
+                        <span id="duration-display" class="font-bold text-slate-700">-- mins</span>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-slate-100">
+                        <span class="text-[10px] text-gray-400 font-bold uppercase block">Fuel Cost</span>
+                        <span id="fuel-cost-display" class="font-bold text-emerald-600">--</span>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] text-gray-400 font-bold uppercase block">Weather</span>
+                            <span id="weather-text" class="text-xs font-bold text-slate-700">--</span>
+                        </div>
+                        <span id="weather-icon" class="text-xl">🌤️</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-auto pt-8 border-t border-gray-100 text-center text-xs text-gray-400">
+                <p>© 2026 Real Road Trip Planner</p>
+                <p>Designed for Travelers</p>
+            </div>
+        </aside>
+
+        <!-- Map -->
+        <main class="flex-1 relative">
+            <div id="map"></div>
+        </main>
+    </div>
+
+    <!-- Google Maps API -->
+    <script type="module" src="./js/main.js"></script>
+</body>
+
+</html>

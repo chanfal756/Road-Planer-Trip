@@ -1,5 +1,6 @@
 {
-  "appId": "com.anfal.roadtripplanner",
+  "appId": "com.roadtrip.planner",
   "appName": "Road Trip Planner",
-  "webDir": "dist"
+  "webDir": "dist",
+  "bundledWebRuntime": false
 }
