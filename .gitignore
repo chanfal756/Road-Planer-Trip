@@ -1,5 +1,44 @@
-.vercel
-node_modules
-dist
-modern-mobile-ui
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+dist-ssr/
+*.local
+
+# Environment variables
 .env
+.env.local
+.env.*.local
+
+# Vercel
+.vercel/
+
+# Backups & Temp files
+modern-mobile-ui/
+classic-restore-backup/
+_CLEANUP_REQUIRED_/
+android_backup/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Android/Capacitor specific (Optional - usually managed within the android folder)
+# android/app/build/
+# android/app/src/main/assets/public/
