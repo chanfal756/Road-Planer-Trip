@@ -1,6 +1,4 @@
 let map;
-let navMap;
-let userMarker;
 
 export const initMap = () => {
     const pakistanCenter = { lat: 30.3753, lng: 69.3451 };
@@ -33,70 +31,7 @@ export const initMap = () => {
     return map;
 };
 
-export const initNavMap = () => {
-    const navStyles = [
-        { "elementType": "geometry", "stylers": [{ "color": "#242f3e" }] },
-        { "elementType": "labels.text.stroke", "stylers": [{ "color": "#242f3e" }] },
-        { "elementType": "labels.text.fill", "stylers": [{ "color": "#746855" }] },
-        { "featureType": "road", "elementType": "geometry", "stylers": [{ "color": "#38414e" }] },
-        { "featureType": "road", "elementType": "geometry.stroke", "stylers": [{ "color": "#212a37" }] },
-        { "featureType": "road.highway", "elementType": "geometry", "stylers": [{ "color": "#746855" }] },
-        { "featureType": "water", "elementType": "geometry", "stylers": [{ "color": "#17263c" }] }
-    ];
-
-    navMap = new google.maps.Map(document.getElementById("navigation-map"), {
-        zoom: 18,
-        tilt: 45,
-        heading: 0,
-        center: { lat: 30.3753, lng: 69.3451 },
-        mapTypeId: google.maps.MapTypeId.ROADMAP,
-        disableDefaultUI: true,
-        styles: navStyles,
-        gestureHandling: "greedy",
-        backgroundColor: "#1a1c1e"
-    });
-
-    userMarker = new google.maps.Marker({
-        position: null,
-        map: navMap,
-        flat: true,
-        optimized: true,
-        icon: {
-            path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
-            scale: 8,
-            fillColor: "#3b82f6",
-            fillOpacity: 1,
-            strokeWeight: 3,
-            strokeColor: "#ffffff",
-            rotation: 0
-        }
-    });
-
-    return { navMap, userMarker };
-};
-
-export const updateNavCamera = (pos, heading = 0) => {
-    if (!navMap) return;
-    navMap.panTo(pos);
-    if (heading !== 0) navMap.setHeading(heading);
-};
-
-export const updateUserMarker = (pos, heading = 0) => {
-    if (!userMarker) return;
-    userMarker.setPosition(pos);
-    const icon = userMarker.getIcon();
-    icon.rotation = heading;
-    userMarker.setIcon(icon);
-};
-
-export const recenterNavMap = (pos) => {
-    if (!navMap) return;
-    navMap.panTo(pos);
-    navMap.setZoom(18);
-};
-
 export const getMap = () => map;
-export const getNavMap = () => navMap;
 
 export const setDarkMode = (enabled) => {
     if (!map) return;
