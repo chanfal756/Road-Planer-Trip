@@ -36,11 +36,11 @@
 </head>
 
 <body
-    class="bg-slate-100 dark:bg-slate-950 flex justify-center h-screen overflow-hidden transition-colors duration-300">
+    class="bg-slate-100 dark:bg-slate-950 flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-x-hidden transition-colors duration-300">
 
     <!-- Main Sidebar (Centred Mobile App Container on PC) -->
     <aside id="sidebar"
-        class="relative w-full max-w-[480px] bg-white dark:bg-slate-900 shadow-2xl z-20 flex flex-col h-full overflow-hidden">
+        class="relative w-full md:w-[480px] bg-white dark:bg-slate-900 shadow-2xl z-20 flex flex-col h-auto md:h-full flex-shrink-0">
 
         <!-- Simulated Mobile Status Bar (Visible on Desktop for 100% Identity) -->
         <div
@@ -363,14 +363,6 @@
                         <button id="export-trip-btn"
                             class="px-4 py-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 hover:bg-slate-50 transition-all"
                             title="Share & Export">📤</button>
-                    </div>
-                </div>
-
-                <!-- Inline Map Display (Always Visible) -->
-                <div id="map" class="w-full h-[400px] rounded-2xl shadow-inner my-6"
-                    aria-label="Interactive travel map">
-                    <div class="absolute inset-0 flex items-center justify-center text-slate-400 animate-pulse">
-                        <span class="text-sm font-semibold text-slate-400">Loading Map...</span>
                     </div>
                 </div>
             </section>
@@ -871,26 +863,6 @@
 
         </div> <!-- End of content area -->
 
-        <!-- Bottom Navigation Bar (App-Style) -->
-        <nav id="bottom-nav" class="flex items-center justify-around">
-            <button class="nav-item active" data-tab="plan">
-                <span class="text-xl">🗺️</span>
-                <span>Plan</span>
-            </button>
-            <button class="nav-item" data-tab="saved">
-                <span class="text-xl">⏱️</span>
-                <span>History</span>
-            </button>
-            <button class="nav-item" data-tab="stats">
-                <span class="text-xl">📊</span>
-                <span>Stats</span>
-            </button>
-            <button class="nav-item" data-tab="settings">
-                <span class="text-xl">⚙️</span>
-                <span>Settings</span>
-            </button>
-        </nav>
-
         <!-- Company Signature Overlay -->
         <div class="absolute bottom-20 left-0 right-0 text-center pointer-events-none z-10 opacity-20">
             <span class="text-[7px] font-bold text-slate-400 tracking-widest uppercase">
@@ -899,7 +871,43 @@
         </div>
     </aside>
 
-    <div class="hidden md:block fixed inset-0 -z-50 bg-slate-100 dark:bg-slate-950"></div>
+    <!-- Global Map Canvas Area -->
+    <main id="map-area" class="flex-1 w-full min-h-[500px] md:h-full relative bg-slate-100 dark:bg-slate-900">
+        <!-- Desktop/Mobile View Toggle (Optional but helpful) -->
+        <button id="view-toggle"
+            class="md:hidden absolute top-4 left-1/2 -translate-x-1/2 z-[45] bg-white/90 dark:bg-slate-800/90 backdrop-blur-md px-6 py-2 rounded-full shadow-lg border border-slate-200 dark:border-slate-700 text-xs font-black text-blue-600 dark:text-blue-400 flex items-center gap-2 uppercase tracking-widest active:scale-95 transition-all">
+            <span id="toggle-icon">🗺️</span> <span id="toggle-text">Map View</span>
+        </button>
+
+        <div id="map" class="w-full h-full" aria-label="Interactive travel map">
+            <div
+                class="absolute inset-0 flex items-center justify-center text-slate-400 animate-pulse bg-slate-50 dark:bg-slate-900">
+                <span class="text-sm font-semibold uppercase tracking-widest opacity-50">Initializing Pro Map...</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Navigation Bar (Fixed for Mobile & Sidebar) -->
+    <nav id="bottom-nav"
+        class="fixed bottom-0 left-0 right-0 md:left-0 md:right-auto md:w-[480px] flex items-center justify-around bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 z-[100] h-[70px]">
+        <button class="nav-item active" data-tab="plan">
+            <span class="text-xl">🗺️</span>
+            <span>Plan</span>
+        </button>
+        <button class="nav-item" data-tab="saved">
+            <span class="text-xl">⏱️</span>
+            <span>History</span>
+        </button>
+        <button class="nav-item" data-tab="stats">
+            <span class="text-xl">📊</span>
+            <span>Stats</span>
+        </button>
+        <button class="nav-item" data-tab="settings">
+            <span class="text-xl">⚙️</span>
+            <span>Settings</span>
+        </button>
+    </nav>
+
     <script type="module" src="./js/main.js"></script>
 </body>
 
