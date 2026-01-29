@@ -40,11 +40,11 @@
 
     <!-- Main Sidebar (Centred Mobile App Container on PC) -->
     <aside id="sidebar"
-        class="relative w-full md:w-[480px] bg-white dark:bg-slate-900 shadow-2xl z-20 flex flex-col h-auto md:h-full flex-shrink-0 md:overflow-y-auto">
+        class="relative w-full md:w-[480px] bg-[#111827] shadow-2xl z-20 flex flex-col h-auto md:h-full flex-shrink-0 md:overflow-y-auto border-r border-slate-800">
 
         <!-- Simulated Mobile Status Bar (Visible on Desktop for 100% Identity) -->
         <div
-            class="hidden md:flex px-6 pt-2 pb-1 justify-between items-center text-[10px] font-bold text-slate-800 dark:text-white z-[100] bg-white dark:bg-[#111827]">
+            class="hidden md:flex px-6 pt-2 pb-1 justify-between items-center text-[10px] font-bold text-slate-400 z-[100] bg-[#111827]">
             <div id="sim-time">19:50</div>
             <div class="flex items-center gap-2">
                 <span>📶</span>
@@ -66,69 +66,53 @@
         </div>
 
         <!-- Brand Header -->
-        <div
-            class="px-6 pt-12 pb-6 flex items-center gap-4 bg-white dark:bg-[#111827] border-slate-100 dark:border-slate-800/50">
-            <div class="relative group cursor-pointer">
+        <div class="px-6 pt-8 pb-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
                 <div
-                    class="absolute -inset-1 bg-gradient-to-r from-blue-600 to-cyan-400 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000">
+                    class="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
+                    <span class="text-white text-2xl font-black italic">M</span>
                 </div>
-                <img src="./assets/logo/logo.svg" alt="Logo" class="relative w-12 h-12" loading="lazy">
+                <div>
+                    <h1 class="text-[19px] font-black text-white tracking-tight leading-none">Roadwizard Pro</h1>
+                    <p class="text-[8px] font-bold text-slate-500 uppercase tracking-widest mt-1">INTELLIGENCE ·
+                        ARCHITECT</p>
+                </div>
             </div>
-            <div class="flex-1">
-                <div class="flex items-center justify-between w-full">
-                    <h1 class="text-xl font-black text-slate-800 dark:text-white tracking-tighter leading-none">
-                        RoadWizard <span class="text-blue-500">Pro</span></h1>
-                    <div id="weather-mini"
-                        class="text-[10px] font-black px-2 py-0.5 bg-red-600 text-white rounded-full border border-red-800 uppercase tracking-tighter shadow-lg">
-                        <span>LIVE V2.2</span>
-                    </div>
-                </div>
-                <p class="text-[9px] font-bold text-blue-500 uppercase tracking-widest mt-1">READY TO EXPLORE - VERSION
-                    2.0</p>
+            <div class="px-3 py-1 bg-slate-800/50 border border-slate-700 rounded-full">
+                <span class="text-[11px] font-bold text-white">24°C</span>
             </div>
         </div>
 
-        <!-- User Profile Section -->
-        <div id="user-profile" class="px-6 py-4 bg-white dark:bg-[#111827] flex items-center justify-between">
-            <div id="auth-logged-out" class="flex items-center gap-2">
-                <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Guest
-                    Account</span>
-                <button id="sign-in-btn"
-                    class="text-[10px] font-black text-blue-500 hover:underline tracking-widest uppercase">SIGN
-                    IN</button>
-            </div>
-            <div id="auth-logged-in" class="hidden flex items-center justify-between w-full">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-black text-[10px]"
-                        id="user-initials">U</div>
-                    <span class="text-xs font-bold text-slate-700 dark:text-slate-300 truncate max-w-[150px]"
-                        id="user-email">user@example.com</span>
-                </div>
-                <button id="sign-out-btn"
-                    class="text-[10px] font-bold text-red-500 hover:text-red-700 uppercase">Logout</button>
-            </div>
-        </div>
-
-        <!-- System Theme Toggle -->
-        <div
-            class="px-6 py-2 bg-slate-50 dark:bg-[#1e293b]/30 border-y border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <!-- System Appearance -->
+        <div class="px-6 py-4 flex items-center justify-between border-t border-slate-800/50">
             <div class="flex items-center gap-2">
-                <div id="theme-icon"
-                    class="w-6 h-6 flex items-center justify-center bg-white dark:bg-slate-800 rounded-lg shadow-sm">
-                    <span class="text-amber-500 text-xs">☀️</span>
-                </div>
-                <span class="text-[9px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">System
-                    Appearance</span>
+                <span class="text-amber-500 text-lg">⚙️</span>
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">System Appearance</span>
             </div>
             <div class="flex items-center gap-3">
-                <span id="theme-status"
-                    class="text-[9px] font-black text-slate-700 dark:text-white uppercase">DARK</span>
-                <label class="relative inline-flex items-center cursor-pointer scale-75 origin-right">
+                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Dark</span>
+                <label class="relative inline-flex items-center cursor-pointer scale-90">
                     <input type="checkbox" id="dark-mode-toggle" class="sr-only peer" checked>
                     <div
-                        class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-blue-600 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all">
+                        class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-blue-600 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all">
                     </div>
                 </label>
+            </div>
+        </div>
+
+        <div class="px-6 py-4 flex items-center gap-2 border-t border-slate-800/50">
+            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">GUEST ACCOUNT</span>
+            <button id="sign-in-btn"
+                class="text-[10px] font-black text-blue-500 uppercase tracking-widest hover:underline">SIGN IN</button>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="px-6 mt-4">
+            <div class="flex items-center justify-between border-b border-slate-800/50 overflow-x-auto scrollbar-none">
+                <button class="nav-item active px-4" data-tab="plan">Plan</button>
+                <button class="nav-item px-4" data-tab="history">History</button>
+                <button class="nav-item px-4" data-tab="analytics">Analytics</button>
+                <button class="nav-item px-4" data-tab="settings">Settings</button>
             </div>
         </div>
 
@@ -136,54 +120,54 @@
         <div class="flex-1 relative">
 
             <!-- Tab: Plan -->
-            <section id="tab-plan" class="space-y-6 block">
+            <section id="tab-plan" class="p-6 space-y-6 block">
                 <!-- Premium Hero Section -->
-                <div class="relative h-60 rounded-[2rem] overflow-hidden shadow-2xl group border border-white/10">
-                    <img src="./assets/cover/hero.png" alt="Hero" class="w-full h-full object-cover">
+                <div
+                    class="relative h-64 rounded-[2rem] overflow-hidden shadow-2xl group border border-white/5 bg-slate-900">
+                    <img src="./assets/cover/hero.png" alt="Hero" class="w-full h-full object-cover opacity-60">
                     <div
-                        class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-center items-center text-center p-6">
-                        <h2 class="text-2xl font-black text-white leading-tight">Plan Smarter.<br>Drive Safer.</h2>
-                        <p class="text-[9px] font-black text-blue-400 uppercase tracking-[0.2em] mt-3">EXPLORE FURTHER
+                        class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent flex flex-col justify-end p-8">
+                        <h2 class="text-3xl font-black text-white leading-tight">Plan Smarter.<br>Drive Safer.</h2>
+                        <p class="text-[10px] font-bold text-blue-400 uppercase tracking-[0.2em] mt-3">EXPLORE FURTHER
                             WITH AI INTEL</p>
                     </div>
                 </div>
-                <form id="route-form" class="space-y-5">
+
+                <form id="route-form" class="space-y-6">
                     <!-- Location Inputs -->
-                    <div class="space-y-4">
+                    <div class="space-y-5">
                         <div class="relative">
                             <label
-                                class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1 shadow-sm block">START
-                                POINT</label>
+                                class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 block">Start
+                                Point</label>
                             <div class="relative">
-                                <div
-                                    class="absolute left-4 top-1/2 -translate-y-1/2 text-blue-500 text-xl leading-none">
-                                    ●</div>
+                                <span class="input-icon text-blue-500 text-xl">●</span>
                                 <input type="text" id="start-input" placeholder="Origin City"
-                                    class="w-full bg-slate-50 dark:bg-[#1e293b]/50 border-0 focus:ring-2 focus:ring-blue-500 rounded-2xl pl-10 pr-12 py-4 text-sm font-bold shadow-inner dark:text-white dark:placeholder-slate-600 transition-all">
-                                <button id="current-loc-btn"
-                                    class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white dark:bg-slate-700 rounded-xl shadow-sm text-blue-500 active:scale-90 transition-all">🎯</button>
+                                    class="premium-input w-full">
+                                <button id="current-loc-btn" type="button"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center glass rounded-xl text-blue-400">🎯</button>
                             </div>
                         </div>
 
                         <div class="relative">
                             <label
-                                class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1 block">FINAL
-                                DESTINATION</label>
+                                class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 block">Final
+                                Destination</label>
                             <div class="relative">
-                                <div class="absolute left-4 top-1/2 -translate-y-1/2 text-red-500 text-xs">▼</div>
+                                <span class="input-icon text-red-500 text-lg">▼</span>
                                 <input type="text" id="dest-input" placeholder="Target Location"
-                                    class="w-full bg-slate-50 dark:bg-[#1e293b]/50 border-0 focus:ring-2 focus:ring-blue-500 rounded-2xl pl-10 pr-4 py-4 text-sm font-bold shadow-inner dark:text-white dark:placeholder-slate-600 transition-all">
+                                    class="premium-input w-full">
                             </div>
                         </div>
 
                         <!-- Stops Container -->
                         <div id="stops-container"
-                            class="space-y-4 relative ml-3 border-l-2 border-dashed border-slate-200 pl-6">
+                            class="space-y-4 relative ml-3 border-l-2 border-dashed border-slate-800/50 pl-6">
                             <!-- Stops injected here -->
                         </div>
 
-                        <button id="add-stop-btn"
-                            class="w-full py-4 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-all">
+                        <button id="add-stop-btn" type="button"
+                            class="btn-dashed w-full py-4 text-[10px] font-bold uppercase tracking-widest">
                             + ADD INTELLIGENT STOP
                         </button>
                     </div>
@@ -368,7 +352,7 @@
             </section>
 
             <!-- Tab: History -->
-            <section id="tab-saved" class="space-y-4 hidden">
+            <section id="tab-history" class="p-6 space-y-4 hidden">
                 <div class="flex items-center justify-between pb-2">
                     <h3 id="recent-exp-label" class="text-sm font-bold text-slate-800">Recent Expeditions</h3>
                     <button id="clear-history-btn"
@@ -380,8 +364,8 @@
                 </div>
             </section>
 
-            <!-- Tab: Stats -->
-            <section id="tab-stats" class="space-y-6 hidden">
+            <!-- Tab: Analytics -->
+            <section id="tab-analytics" class="p-6 space-y-6 hidden">
                 <h3 id="metrics-title" class="text-sm font-bold text-slate-800">Life Journey Metrics</h3>
                 <div class="grid grid-cols-2 gap-4">
                     <div class="bg-slate-50 p-4 rounded-2xl text-center">
@@ -889,22 +873,22 @@
 
     <!-- Bottom Navigation Bar (Fixed for Mobile & Sidebar) -->
     <nav id="bottom-nav"
-        class="fixed bottom-0 left-0 right-0 md:left-0 md:right-auto md:w-[480px] flex items-center justify-around bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 z-[100] h-[70px]">
+        class="fixed bottom-0 left-0 right-0 md:left-0 md:right-auto md:w-[480px] flex items-center justify-around bg-slate-900 border-t border-slate-800 z-[100] h-[70px]">
         <button class="nav-item active" data-tab="plan">
             <span class="text-xl">🗺️</span>
-            <span>Plan</span>
+            <span class="text-[10px] uppercase font-bold">Plan</span>
         </button>
-        <button class="nav-item" data-tab="saved">
+        <button class="nav-item" data-tab="history">
             <span class="text-xl">⏱️</span>
-            <span>History</span>
+            <span class="text-[10px] uppercase font-bold">History</span>
         </button>
-        <button class="nav-item" data-tab="stats">
+        <button class="nav-item" data-tab="analytics">
             <span class="text-xl">📊</span>
-            <span>Stats</span>
+            <span class="text-[10px] uppercase font-bold">Analytics</span>
         </button>
         <button class="nav-item" data-tab="settings">
             <span class="text-xl">⚙️</span>
-            <span>Settings</span>
+            <span class="text-[10px] uppercase font-bold">Settings</span>
         </button>
     </nav>
 

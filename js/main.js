@@ -603,14 +603,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
 const switchTab = (tabId) => {
     activeTab = tabId;
+    // Hide all sections starting with tab-
     document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
-    document.getElementById(`tab-${tabId}`).classList.remove('hidden');
     
+    // Show the target section
+    const targetSection = document.getElementById(`tab-${tabId}`);
+    if (targetSection) targetSection.classList.remove('hidden');
+    
+    // Update all tab buttons (both sidebar header and bottom nav)
     document.querySelectorAll('[data-tab]').forEach(b => {
         const isActive = b.dataset.tab === tabId;
         b.classList.toggle('active', isActive);
-        if (isActive) b.setAttribute('aria-selected', 'true');
-        else b.removeAttribute('aria-selected');
+        if (isActive) {
+            b.setAttribute('aria-selected', 'true');
+        } else {
+            b.removeAttribute('aria-selected');
+        }
     });
 };
 
@@ -625,13 +633,13 @@ const addStopInput = () => {
     stopDiv.id = `container-${id}`;
     stopDiv.className = 'relative animate-slide-up';
     stopDiv.innerHTML = `
-        <div class="absolute left-[-26px] top-1/2 -translate-y-1/2 w-4 h-[2px] bg-slate-200 dark:bg-slate-800"></div>
+        <div class="absolute left-[-26px] top-1/2 -translate-y-1/2 w-4 h-[2px] bg-slate-800"></div>
         <div class="relative group">
-            <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs">○</div>
+            <span class="input-icon text-slate-500 text-xs">○</span>
             <input type="text" id="${id}" placeholder="Next Stop" 
-                class="w-full bg-slate-50 dark:bg-[#1e293b]/50 border-0 focus:ring-2 focus:ring-blue-500 rounded-2xl pl-10 pr-12 py-3.5 text-sm font-bold shadow-inner dark:text-white dark:placeholder-slate-600 transition-all">
+                class="premium-input w-full">
             <button type="button" onclick="removeStop('${id}')" 
-                class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-500 transition-colors">✕</button>
+                class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-500 hover:text-red-500 transition-colors">✕</button>
         </div>
     `;
     
