@@ -40,6 +40,16 @@
     <!-- Main Sidebar (Centred Mobile App Container on PC) -->
     <aside id="sidebar"
         class="relative w-full max-w-[480px] bg-white dark:bg-slate-900 shadow-2xl z-20 flex flex-col h-full overflow-hidden">
+
+        <!-- Simulated Mobile Status Bar (Visible on Desktop for 100% Identity) -->
+        <div
+            class="hidden md:flex px-6 pt-2 pb-1 justify-between items-center text-[10px] font-bold text-slate-800 dark:text-white z-[100] bg-white dark:bg-[#111827]">
+            <div id="sim-time">19:50</div>
+            <div class="flex items-center gap-2">
+                <span>📶</span>
+                <span>🔋 88%</span>
+            </div>
+        </div>
         <!-- Offline Banner -->
         <div id="offline-banner" role="alert" aria-live="assertive"
             class="hidden absolute top-0 left-0 right-0 bg-red-600 text-white text-[10px] font-bold text-center py-2 z-[300] animate-slide-down">
@@ -121,26 +131,8 @@
             </div>
         </div>
 
-        <!-- Navigation Tabs -->
-        <nav class="flex border-b border-slate-100 dark:border-slate-800 text-[11px] font-black text-slate-400 dark:text-slate-500 bg-white dark:bg-[#111827]"
-            role="tablist">
-            <button id="nav-plan" class="flex-1 py-4 text-center border-b-2 border-blue-500 text-blue-500 uppercase"
-                role="tab" aria-selected="true" data-tab="plan">Plan</button>
-            <button id="nav-saved" class="flex-1 py-4 text-center border-b-2 border-transparent uppercase" role="tab"
-                aria-selected="false" data-tab="saved">History</button>
-            <button id="nav-stats" class="flex-1 py-4 text-center border-b-2 border-transparent uppercase" role="tab"
-                aria-selected="false" data-tab="stats">Analytics</button>
-            <button id="nav-settings" class="flex-1 py-4 text-center border-b-2 border-transparent uppercase" role="tab"
-                aria-selected="false" data-tab="settings">Settings</button>
-            <a href="/downloads/roadwizard-v1.apk" download
-                class="flex-1 py-4 text-center border-b-2 border-transparent hover:text-green-600 hover:border-green-500 transition-all flex items-center justify-center gap-1"
-                title="Download Android App">
-                <span class="text-lg">🤖</span>
-                <span class="hidden lg:inline">App</span>
-            </a>
-        </nav>
-
-        <div class="flex-1 overflow-y-auto overflow-x-hidden p-6 custom-scrollbar">
+        <!-- Main App Context (Scrollable Area) -->
+        <div class="flex-1 relative overflow-hidden">
 
             <!-- Tab: Plan -->
             <section id="tab-plan" class="space-y-6 block">
@@ -876,12 +868,34 @@
                 🤖
             </button>
 
-            <!-- Company Signature Overlay -->
-            <div class="absolute bottom-2 left-0 right-0 text-center pointer-events-none z-40">
-                <span class="text-[8px] font-bold text-slate-400/30 tracking-widest uppercase">
-                    Triple Stack X Company &copy; 2026
-                </span>
-            </div>
+        </div> <!-- End of content area -->
+
+        <!-- Bottom Navigation Bar (App-Style) -->
+        <nav id="bottom-nav" class="flex items-center justify-around">
+            <button class="nav-item active" data-tab="plan">
+                <span class="text-xl">🗺️</span>
+                <span>Plan</span>
+            </button>
+            <button class="nav-item" data-tab="saved">
+                <span class="text-xl">⏱️</span>
+                <span>History</span>
+            </button>
+            <button class="nav-item" data-tab="stats">
+                <span class="text-xl">📊</span>
+                <span>Stats</span>
+            </button>
+            <button class="nav-item" data-tab="settings">
+                <span class="text-xl">⚙️</span>
+                <span>Settings</span>
+            </button>
+        </nav>
+
+        <!-- Company Signature Overlay -->
+        <div class="absolute bottom-20 left-0 right-0 text-center pointer-events-none z-10 opacity-20">
+            <span class="text-[7px] font-bold text-slate-400 tracking-widest uppercase">
+                Triple Stack X &copy; 2026
+            </span>
+        </div>
     </aside>
 
     <div class="hidden md:block fixed inset-0 -z-50 bg-slate-100 dark:bg-slate-950"></div>

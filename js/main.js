@@ -58,6 +58,16 @@ const loadGoogleMaps = () => {
 };
 
 window.initApp = async () => {
+    // 0. Update Simulated Time
+    const updateSimTime = () => {
+        const now = new Date();
+        const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        const simTimeEl = document.getElementById('sim-time');
+        if (simTimeEl) simTimeEl.innerText = timeStr;
+    };
+    updateSimTime();
+    setInterval(updateSimTime, 10000);
+
     console.log("🚀 Starting RoadWizard Pro Initialization...");
     try {
         // 1. Initialize Map FIRST (Highest Priority)
@@ -598,12 +608,9 @@ const switchTab = (tabId) => {
     
     document.querySelectorAll('[data-tab]').forEach(b => {
         const isActive = b.dataset.tab === tabId;
-        b.classList.toggle('text-blue-500', isActive);
-        b.classList.toggle('border-blue-500', isActive);
-        b.classList.toggle('text-slate-400', !isActive);
-        b.classList.toggle('dark:text-slate-500', !isActive);
-        b.classList.toggle('border-transparent', !isActive);
-        b.setAttribute('aria-selected', isActive);
+        b.classList.toggle('active', isActive);
+        if (isActive) b.setAttribute('aria-selected', 'true');
+        else b.removeAttribute('aria-selected');
     });
 };
 
