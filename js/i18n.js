@@ -4,7 +4,7 @@
 
 const translations = {
     en: {
-        brand: "RoadWizard Pro",
+        brand: "RoadWizard Pro v2.0",
         plan: "Plan",
         history: "History",
         analytics: "Analytics",
