@@ -532,6 +532,269 @@ html, body {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   CONFIG PANEL (Collapsible Efficiency Config)
+   ═══════════════════════════════════════════════════════════════ */
+
+.config-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+
+.config-toggle {
+    padding: 14px 16px;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.config-toggle::after {
+    content: '▼';
+    font-size: 8px;
+    transition: transform 0.2s;
+}
+
+.config-panel[open] .config-toggle::after {
+    transform: rotate(180deg);
+}
+
+.config-content {
+    padding: 0 16px 16px;
+}
+
+.config-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.config-item {
+    flex: 1;
+}
+
+.config-item label {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+
+.config-item input {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-white);
+}
+
+.toggle-row {
+    display: flex;
+    gap: 16px;
+}
+
+.toggle-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: var(--bg-input);
+    border-radius: 10px;
+}
+
+.toggle-item span {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.mini-toggle {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    cursor: pointer;
+}
+
+.mini-toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.mini-toggle .slider {
+    position: absolute;
+    inset: 0;
+    background: #334155;
+    border-radius: 20px;
+    transition: 0.3s;
+}
+
+.mini-toggle .slider::before {
+    content: '';
+    position: absolute;
+    height: 14px;
+    width: 14px;
+    left: 3px;
+    bottom: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.3s;
+}
+
+.mini-toggle input:checked + .slider {
+    background: var(--primary);
+}
+
+.mini-toggle input:checked + .slider::before {
+    transform: translateX(16px);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ROUTE OPTIONS (Vehicle + Drive Goal)
+   ═══════════════════════════════════════════════════════════════ */
+
+.route-options {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.option-group {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 12px;
+}
+
+.option-label {
+    display: block;
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+}
+
+.vehicle-toggle {
+    display: flex;
+    gap: 6px;
+}
+
+.vehicle-btn {
+    flex: 1;
+    padding: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.vehicle-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.goal-select {
+    width: 100%;
+    padding: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    color: var(--text-white);
+    cursor: pointer;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DEPARTURE ROW
+   ═══════════════════════════════════════════════════════════════ */
+
+.departure-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    margin-bottom: 20px;
+}
+
+.departure-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.departure-input {
+    flex: 1;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    color: var(--text-white);
+}
+
+.now-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.now-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESULTS SECTION DARK MODE FIX
+   ═══════════════════════════════════════════════════════════════ */
+
+#results {
+    padding: 24px;
+}
+
+#results h3 {
+    color: var(--text-white) !important;
+}
+
+#results .text-slate-800 {
+    color: var(--text-white) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
    HIDE EXTRA WEB ELEMENTS (to match mobile screenshot)
    ═══════════════════════════════════════════════════════════════ */
 

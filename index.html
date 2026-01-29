@@ -128,50 +128,74 @@
                         + ADD INTELLIGENT STOP
                     </button>
 
-                    <div class="grid grid-cols-2 gap-3 pb-2">
-                        <div
-                            class="bg-slate-50 dark:bg-[#1e293b]/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
-                            <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest"
-                                id="opt-label">Optimization</span>
-                            <select id="route-optimize"
-                                class="bg-transparent border-0 text-[11px] font-black text-slate-800 dark:text-white focus:ring-0 p-0 mt-2 cursor-pointer uppercase tracking-tight">
+                    <!-- Efficiency Config -->
+                    <details class="config-panel">
+                        <summary class="config-toggle">EFFICIENCY CONFIG</summary>
+                        <div class="config-content">
+                            <div class="config-row">
+                                <div class="config-item">
+                                    <label for="fuel-avg" id="fuel-avg-label">AVG KM/L</label>
+                                    <input type="number" id="fuel-avg" placeholder="12" value="12">
+                                </div>
+                                <div class="config-item">
+                                    <label for="fuel-price" id="fuel-price-label">PKR/L</label>
+                                    <input type="number" id="fuel-price" placeholder="280" value="280">
+                                </div>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-item">
+                                    <span>Traffic</span>
+                                    <label class="mini-toggle">
+                                        <input type="checkbox" id="traffic-toggle">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="toggle-item">
+                                    <span>Safety</span>
+                                    <label class="mini-toggle">
+                                        <input type="checkbox" id="safety-toggle" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <!-- Route Optimization -->
+                    <div class="route-options">
+                        <div class="option-group">
+                            <span class="option-label">YOUR WHEELS</span>
+                            <div class="vehicle-toggle">
+                                <button type="button" id="mode-car" class="vehicle-btn active" data-mode="car">🚗
+                                    CAR</button>
+                                <button type="button" id="mode-bike" class="vehicle-btn" data-mode="bike">🏍️
+                                    BIKE</button>
+                            </div>
+                        </div>
+                        <div class="option-group">
+                            <span class="option-label">DRIVE GOAL</span>
+                            <select id="route-optimize" class="goal-select">
                                 <option value="fastest">Fastest Time</option>
                                 <option value="shortest">Shortest Path</option>
                                 <option value="eco">Fuel Efficient</option>
                             </select>
                         </div>
-                        <div
-                            class="bg-slate-50 dark:bg-[#1e293b]/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span
-                                    class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Traffic</span>
-                                <label class="relative inline-flex items-center cursor-pointer scale-75 origin-right">
-                                    <input type="checkbox" id="traffic-toggle" class="sr-only peer">
-                                    <div
-                                        class="w-10 h-5 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:bg-blue-600 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all">
-                                    </div>
-                                </label>
-                            </div>
-                            <label for="fuel-avg" id="fuel-avg-label" class="text-[10px] text-slate-400">Avg
-                                Efficiency (km/L)</label>
-                            <input type="number" id="fuel-avg" placeholder="12"
-                                class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs font-bold">
-                        </div>
-                        <div class="space-y-1">
-                            <label for="fuel-price" id="fuel-price-label" class="text-[10px] text-slate-400">Fuel
-                                Price (per L)</label>
-                            <input type="number" id="fuel-price" placeholder="280"
-                                class="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs font-bold">
-                        </div>
                     </div>
-                    </details>
 
-                    <button type="submit" id="calc-btn"
-                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-blue-200 transform hover:scale-[1.02] active:scale-95 transition-all text-sm tracking-wide">
+                    <!-- Departure -->
+                    <div class="departure-row">
+                        <span class="departure-label">Departure</span>
+                        <input type="datetime-local" id="departure-time" class="departure-input">
+                        <button type="button" id="reset-time-btn" class="now-btn">↻</button>
+                    </div>
+
+                    <!-- Generate Button -->
+                    <button type="submit" id="calc-btn" class="generate-btn">
                         GENERATE SMART ROUTE
                     </button>
 
                 </form>
+
 
                 <!-- Results Section -->
                 <div id="results" class="space-y-4 pb-12 opacity-0 transition-opacity duration-500">
