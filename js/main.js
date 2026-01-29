@@ -596,7 +596,48 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Initial state set silently
     setVehicleMode(currentVehicleMode, false);
+
+    // --- Mobile Map View Toggle ---
+    const viewToggleBtn = document.getElementById('view-toggle');
+    const sidebar = document.getElementById('sidebar');
+    let isMapMode = false;
+
+    if (viewToggleBtn && sidebar) {
+        viewToggleBtn.addEventListener('click', () => {
+            isMapMode = !isMapMode;
+            
+            if (isMapMode) {
+                // Show Map Mode
+                sidebar.classList.add('hidden');
+                viewToggleBtn.innerHTML = `
+                    <span class="text-lg">📝</span>
+                    <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Show Panel</span>
+                `;
+            } else {
+                // Show Panel Mode
+                sidebar.classList.remove('hidden');
+                viewToggleBtn.innerHTML = `
+                    <span class="text-lg">🗺️</span>
+                    <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Show Map</span>
+                `;
+            }
+
+            // Trigger Map Resize
+            const map = getMap();
+            if (map) {
+                setTimeout(() => google.maps.event.trigger(map, "resize"), 100);
+            }
+        });
+    }
+
+    // --- AI Assistant FAB ---
+    document.getElementById('ai-assistant-btn')?.addEventListener('click', () => {
+        showNotification("🤖 AI Assistant Active. How can I help?", "success");
+        // Future: Open Assistant Modal
+    });
+
 });
+
 
 /**
  * CORE FUNCTIONALITY

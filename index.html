@@ -811,10 +811,17 @@
 
     <!-- Global Map Canvas Area -->
     <main id="map-area" class="flex-1 w-full min-h-[500px] md:h-full relative bg-slate-100 dark:bg-slate-900">
-        <!-- Desktop/Mobile View Toggle (Optional but helpful) -->
+        <!-- Desktop/Mobile View Toggle -->
         <button id="view-toggle"
-            class="md:hidden absolute top-4 left-1/2 -translate-x-1/2 z-[45] bg-white/90 dark:bg-slate-800/90 backdrop-blur-md px-6 py-2 rounded-full shadow-lg border border-slate-200 dark:border-slate-700 text-xs font-black text-blue-600 dark:text-blue-400 flex items-center gap-2 uppercase tracking-widest active:scale-95 transition-all">
-            <span id="toggle-icon">🗺️</span> <span id="toggle-text">Map View</span>
+            class="md:hidden fixed top-6 left-1/2 -translate-x-1/2 z-[60] bg-white shadow-xl shadow-blue-900/20 px-6 py-2.5 rounded-full border border-slate-100 flex items-center gap-2 active:scale-95 transition-all">
+            <span class="text-lg">🗺️</span>
+            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Show Map</span>
+        </button>
+
+        <!-- AI Assistant FAB -->
+        <button id="ai-assistant-btn"
+            class="fixed bottom-24 right-6 z-[60] w-14 h-14 bg-blue-600 rounded-full shadow-2xl shadow-blue-600/40 flex items-center justify-center text-2xl hover:scale-110 transition-transform active:scale-95 border-2 border-white/20">
+            🤖
         </button>
 
         <div id="map" class="w-full h-full" aria-label="Interactive travel map">
