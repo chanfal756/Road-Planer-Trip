@@ -39,7 +39,8 @@ let lastKnownPos = null;
 let navAutoRecenter = true;
 
 const loadGoogleMaps = () => {
-    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    // Fallback to the key found in APK assets if Env var is missing
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "AIzaSyDFFhUStwhl6FRcUv1JktNLPOgCl7oSO54";
     console.log("🔍 Checking API Key...", apiKey ? "Present" : "Missing");
     
     if (!apiKey || apiKey === 'YOUR_API_KEY') {
@@ -47,6 +48,7 @@ const loadGoogleMaps = () => {
         showNotification("⚠️ API Key Missing! Check .env", "error");
         return;
     }
+
 
     console.log("📡 Injecting Google Maps script...");
 
