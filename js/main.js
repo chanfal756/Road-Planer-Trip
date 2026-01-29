@@ -1,5 +1,5 @@
 
-import { initMap, getMap, setHighContrast, setDarkMode } from './map.js';
+import { initMap, getMap, setHighContrast, setDarkMode, initNavMap, updateUserMarker, recenterNavMap, getNavMap, updateNavCamera } from './map.js';
 import { initRouteServices, calculateRoute, getDirectionsRenderer } from './route.js';
 import { saveTrip, loadLastTrip, getHistory, clearHistory, updateTrip, deleteTrip, getSharedTrip } from './storage.js';
 import { calculateFuel } from './fuel.js';
@@ -16,7 +16,7 @@ import { initAssistant, setAssistantData } from './assistant.js';
 import { updateAnalytics, exportTrip } from './analytics.js';
 
 // Auth Module
-import { authState, login, register, logout, isAuthenticated } from './auth.js';
+import { authState, login, register, logout, isAuthenticated, sendVerificationCode, verifyOTP, requestPasswordReset, resetPassword } from './auth.js';
 
 // URL state
 import { selectRouteIndex } from './route.js';
@@ -30,6 +30,13 @@ let stopsCount = 0;
 let currentTripDetail = null;
 let selectedEmoji = '😊';
 let currentVehicleMode = localStorage.getItem('road_wizard_vehicle_mode') || 'car';
+
+// Navigation State
+let navMapInitialized = false;
+let navRenderer = null;
+let userWatchId = null;
+let lastKnownPos = null;
+let navAutoRecenter = true;
 
 const loadGoogleMaps = () => {
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -88,6 +95,11 @@ window.initApp = async () => {
             const result = getDirectionsRenderer().getDirections();
             if (result && result.routes[0]) {
                 handleManualRouteUpdate(result.routes[0]);
+                // Sync to navigation renderer if it exists
+                if (navRenderer) {
+                    navRenderer.setDirections(result);
+                    updateNavHUD(result.routes[0]);
+                }
             }
         });
 
@@ -246,27 +258,116 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('sign-out-btn')?.addEventListener('click', logout);
 
     let isRegistering = false;
+    let authStep = 'main'; // 'main', 'otp', 'forgot'
+    
+    const updateAuthFormUI = () => {
+        const title = document.getElementById('auth-title');
+        const submitBtn = document.getElementById('auth-submit-btn');
+        const toggleBtn = document.getElementById('auth-toggle-btn');
+        const backBtn = document.getElementById('auth-back-btn');
+        const passwordGroup = document.getElementById('auth-password-group');
+        const otpGroup = document.getElementById('auth-otp-group');
+        const forgotBtn = document.getElementById('forgot-password-btn');
+
+        // Reset visibility
+        passwordGroup.classList.remove('hidden');
+        otpGroup.classList.add('hidden');
+        backBtn.classList.add('hidden');
+        toggleBtn.classList.remove('hidden');
+        forgotBtn.classList.add('hidden');
+
+        if (authStep === 'otp') {
+            title.innerText = 'Verify Email';
+            submitBtn.innerText = 'VERIFY & CONTINUE';
+            passwordGroup.classList.add('hidden');
+            otpGroup.classList.remove('hidden');
+            toggleBtn.classList.add('hidden');
+            backBtn.classList.remove('hidden');
+        } else if (authStep === 'forgot') {
+            title.innerText = 'Reset Password';
+            submitBtn.innerText = 'SEND RESET LINK';
+            passwordGroup.classList.add('hidden');
+            toggleBtn.classList.add('hidden');
+            backBtn.classList.remove('hidden');
+        } else {
+            // Main state (Logic/Signup)
+            title.innerText = isRegistering ? 'Create Account' : 'Welcome Back';
+            submitBtn.innerText = isRegistering ? 'SIGN UP' : 'CONTINUE';
+            toggleBtn.innerHTML = isRegistering ? 'Already have an account? <span class="text-blue-600">Sign In</span>' : "Don't have an account? <span class=\"text-blue-600\">Sign Up</span>";
+            if (!isRegistering) forgotBtn.classList.remove('hidden');
+        }
+    };
+
     document.getElementById('auth-toggle-btn')?.addEventListener('click', () => {
         isRegistering = !isRegistering;
-        document.getElementById('auth-title').innerText = isRegistering ? 'Create Account' : 'Welcome Back';
-        document.getElementById('auth-submit-btn').innerText = isRegistering ? 'SIGN UP' : 'CONTINUE';
-        document.getElementById('auth-toggle-btn').innerHTML = isRegistering ? 'Already have an account? <span class="text-blue-600">Sign In</span>' : "Don't have an account? <span class=\"text-blue-600\">Sign Up</span>";
+        authStep = 'main';
+        updateAuthFormUI();
+    });
+
+    document.getElementById('forgot-password-btn')?.addEventListener('click', () => {
+        authStep = 'forgot';
+        updateAuthFormUI();
+    });
+
+    document.getElementById('auth-back-btn')?.addEventListener('click', () => {
+        authStep = 'main';
+        updateAuthFormUI();
+    });
+
+    document.getElementById('resend-otp-btn')?.addEventListener('click', async () => {
+        const email = document.getElementById('auth-email').value;
+        if (!email) return showNotification("Enter email first", "warning");
+        const res = await sendVerificationCode(email);
+        if (res.success) showNotification("Magic code resent!", "success");
     });
 
     document.getElementById('auth-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = document.getElementById('auth-email').value;
         const password = document.getElementById('auth-password').value;
+        const otp = document.getElementById('auth-otp').value;
         
-        const result = isRegistering ? await register(email, password) : await login(email, password);
-        
-        if (result.success) {
-            document.getElementById('auth-modal').classList.add('hidden');
-            showNotification(`Welcome, ${email}!`, "success");
-            updateAuthUI();
-            await renderHistory();
+        if (authStep === 'otp') {
+            const result = await verifyOTP(email, otp);
+            if (result.success) {
+                document.getElementById('auth-modal').classList.add('hidden');
+                showNotification(`Success! Account verified and logged in.`, "success");
+                updateAuthUI();
+                await renderHistory();
+            } else {
+                showNotification(result.message || "Invalid code or expired.", "error");
+            }
+        } else if (authStep === 'forgot') {
+            const result = await requestPasswordReset(email);
+            showNotification(result.message, result.success ? "success" : "error");
+            if (result.success) {
+                authStep = 'main';
+                updateAuthFormUI();
+            }
         } else {
-            showNotification(result.message, "error");
+            // Main Flow (Login or Initial Register)
+            if (isRegistering) {
+                // Send OTP first
+                const otpRes = await sendVerificationCode(email);
+                if (otpRes.success) {
+                    showNotification("Verification code sent to email!", "success");
+                    authStep = 'otp';
+                    updateAuthFormUI();
+                } else {
+                    showNotification(otpRes.message, "error");
+                }
+            } else {
+                // Regular Login
+                const result = await login(email, password);
+                if (result.success) {
+                    document.getElementById('auth-modal').classList.add('hidden');
+                    showNotification(`Welcome back, traveler!`, "success");
+                    updateAuthUI();
+                    await renderHistory();
+                } else {
+                    showNotification(result.message, "error");
+                }
+            }
         }
     });
 
@@ -411,24 +512,39 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Mobile View Toggle
-    const viewToggle = document.getElementById('view-toggle');
-    const sidebar = document.getElementById('sidebar');
-    if (viewToggle && sidebar) {
-        viewToggle.addEventListener('click', () => {
-            const isMapVisible = sidebar.classList.contains('-translate-x-full');
-            if (isMapVisible) {
-                // Show Sidebar
-                sidebar.classList.remove('-translate-x-full');
-                document.getElementById('toggle-icon').innerText = '🗺️';
-                document.getElementById('toggle-text').innerText = 'Show Map';
-            } else {
-                sidebar.classList.add('-translate-x-full');
-                document.getElementById('toggle-icon').innerText = '📝';
-                document.getElementById('toggle-text').innerText = 'Show Plan';
-            }
-        });
-    }
+
+
+    // --- Navigation Mode Handlers ---
+    document.getElementById('map')?.addEventListener('click', openNavigationMode);
+    document.getElementById('distance-card')?.addEventListener('click', openNavigationMode);
+    document.getElementById('current-loc-btn')?.addEventListener('click', () => {
+        if ("geolocation" in navigator) {
+            showNotification("🔍 Locating you...", "info");
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                const geocoder = new google.maps.Geocoder();
+                geocoder.geocode({ location: coords }, (results, status) => {
+                    if (status === "OK" && results[0]) {
+                        document.getElementById('start-input').value = results[0].formatted_address;
+                        showNotification("📍 Current location found!", "success");
+                    } else {
+                        document.getElementById('start-input').value = `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`;
+                        showNotification("✅ GPS position set.", "success");
+                    }
+                });
+            }, (err) => {
+                showNotification("❌ GPS Error: Please enable location services.", "error");
+            }, { enableHighAccuracy: true });
+        } else {
+            showNotification("Device does not support GPS.", "error");
+        }
+    });
+
+    document.getElementById('close-nav-btn')?.addEventListener('click', stopNavigation);
+    document.getElementById('recenter-btn')?.addEventListener('click', () => {
+        navAutoRecenter = true;
+        if (lastKnownPos) recenterNavMap(lastKnownPos);
+    });
 
     // Vehicle Mode Toggle
     const carBtn = document.getElementById('mode-car');
@@ -482,38 +598,40 @@ const switchTab = (tabId) => {
     
     document.querySelectorAll('[data-tab]').forEach(b => {
         const isActive = b.dataset.tab === tabId;
-        b.classList.toggle('border-primary', isActive);
-        b.classList.toggle('text-primary', isActive);
+        b.classList.toggle('text-blue-500', isActive);
+        b.classList.toggle('border-blue-500', isActive);
+        b.classList.toggle('text-slate-400', !isActive);
+        b.classList.toggle('dark:text-slate-500', !isActive);
         b.classList.toggle('border-transparent', !isActive);
-        b.classList.toggle('text-slate-500', !isActive);
         b.setAttribute('aria-selected', isActive);
     });
 };
 
 const addStopInput = () => {
-    if (stopsCount >= 5) return showNotification("Maximum 5 waypoints allowed.", "warning");
+    if (stopsCount >= 10) return showNotification("Maximum 10 stops reached.", "warning");
     
     stopsCount++;
     const container = document.getElementById('stops-container');
     const id = `stop-${stopsCount}`;
     
-    const div = document.createElement('div');
-    div.className = "relative animate-fade-in";
-    div.id = `stop-group-${stopsCount}`;
-    div.innerHTML = `
-        <div class="flex items-center gap-2">
-            <span class="text-slate-300 text-lg w-6 text-center">○</span>
-            <input type="text" id="${id}" placeholder="Intermediate Stop" class="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-blue-400 rounded-xl px-4 py-2 text-xs font-bold transition-all" aria-label="Waypoint">
-            <button type="button" class="text-slate-300 hover:text-red-500 transition-colors px-2" onclick="this.parentElement.parentElement.remove()">×</button>
+    const stopDiv = document.createElement('div');
+    stopDiv.id = `container-${id}`;
+    stopDiv.className = 'relative animate-slide-up';
+    stopDiv.innerHTML = `
+        <div class="absolute left-[-26px] top-1/2 -translate-y-1/2 w-4 h-[2px] bg-slate-200 dark:bg-slate-800"></div>
+        <div class="relative group">
+            <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs">○</div>
+            <input type="text" id="${id}" placeholder="Next Stop" 
+                class="w-full bg-slate-50 dark:bg-[#1e293b]/50 border-0 focus:ring-2 focus:ring-blue-500 rounded-2xl pl-10 pr-12 py-3.5 text-sm font-bold shadow-inner dark:text-white dark:placeholder-slate-600 transition-all">
+            <button type="button" onclick="removeStop('${id}')" 
+                class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-500 transition-colors">✕</button>
         </div>
     `;
-    container.appendChild(div);
-    setupAutocomplete(document.getElementById(id));
+    
+    container.appendChild(stopDiv);
+    setupAutocomplete(id);
 };
 
-/**
- * Calculates sum of all segments in a route (multiple stops)
- */
 const calculateRouteStats = (route) => {
     let meters = 0;
     let seconds = 0;
@@ -531,6 +649,21 @@ const calculateRouteStats = (route) => {
         distanceText: formatDistance(km),
         durationText: hrs > 0 ? `${hrs}h ${mins}m` : `${mins} min`
     };
+};
+
+// Global for remove button
+window.removeStop = (id) => {
+    const el = document.getElementById(`container-${id}`);
+    if (el) {
+        el.remove();
+        stopsCount--;
+        // Recalculate route if possible
+        const start = document.getElementById('start-input').value;
+        const end = document.getElementById('dest-input').value;
+        if (start && end) {
+            handleRouteGeneration({ preventDefault: () => { } });
+        }
+    }
 };
 
 async function handleRouteGeneration(e) {
@@ -1103,35 +1236,118 @@ const updateSafetyUI = (points) => {
 };
 
 const handleMapClick = (latLng) => {
-    const startInput = document.getElementById('start-input');
-    const destInput = document.getElementById('dest-input');
-    const geocoder = new google.maps.Geocoder();
+    // This is now disabled or transformed because we want clicking the map to open navigation
+    // However, we can keep it for right-click or long-press if needed.
+    // For now, let's just keep the logic but the event listener moved to navigation.
+};
 
-    geocoder.geocode({ location: latLng }, (results, status) => {
-        if (status === "OK" && results[0]) {
-            const address = results[0].formatted_address;
-            
-            if (!startInput.value) {
-                startInput.value = address;
-                showNotification("Start point set from map", "success");
-            } else if (!destInput.value) {
-                destInput.value = address;
-                destInput.dispatchEvent(new Event('input')); // Trigger autocomplete listeners if any
-                destInput.value = address;
-                showNotification("Destination set from map", "success");
-                handleRouteGeneration({ preventDefault: () => {} });
-            } else {
-                // If both filled, add a stop
-                addStopInput();
-                const inputs = document.querySelectorAll('#stops-container input');
-                const lastInput = inputs[inputs.length - 1];
-                if (lastInput) {
-                    lastInput.value = address;
-                    showNotification("Stop added from map", "success");
-                    handleRouteGeneration({ preventDefault: () => {} });
-                }
+const openNavigationMode = () => {
+    const modal = document.getElementById('full-map-modal');
+    modal.classList.remove('hidden');
+    
+    if (!navMapInitialized) {
+        initNavMap();
+        navRenderer = new google.maps.DirectionsRenderer({
+            map: getNavMap(),
+            suppressMarkers: false,
+            polylineOptions: {
+                strokeColor: '#1a73e8', // Google Blue
+                strokeWeight: 12,
+                strokeOpacity: 0.95
             }
-        }
-    });
+        });
+        navMapInitialized = true;
+        
+        // Listen for user panning to disable auto-recenter
+        getNavMap().addListener('dragstart', () => {
+            navAutoRecenter = false;
+        });
+    }
+
+    // Sync Route
+    const mainResult = getDirectionsRenderer().getDirections();
+    if (mainResult) {
+        // Redraw route on navigation map
+        navRenderer.setMap(null);
+        navRenderer.setMap(getNavMap());
+        navRenderer.setDirections(mainResult);
+        
+        // Fix for route not showing: ensure it renders after a tiny delay
+        setTimeout(() => {
+            navRenderer.setDirections(mainResult);
+            if (mainResult.routes[0]) updateNavHUD(mainResult.routes[0]);
+        }, 100);
+    }
+
+    // Start Tracking
+    if ("geolocation" in navigator) {
+        userWatchId = navigator.geolocation.watchPosition((pos) => {
+            const coords = {
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude
+            };
+            lastKnownPos = coords;
+            
+            // Update Speed (m/s to km/h)
+            const speed = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+            document.getElementById('nav-speed').innerText = speed;
+            
+            // Update User Movement
+            updateUserMarker(coords, pos.coords.heading || 0);
+
+            if (navAutoRecenter) {
+                updateNavCamera(coords, pos.coords.heading || 0);
+            }
+
+            // Sync ETA and Instructions
+            if (mainResult && mainResult.routes[0]) {
+                updateNavHUD(mainResult.routes[0], coords);
+            }
+        }, (err) => {
+            console.error("GPS Error:", err);
+            showNotification("GPS Signal Lost", "error");
+        }, {
+            enableHighAccuracy: true,
+            maximumAge: 1000,
+            timeout: 5000
+        });
+    } else {
+        showNotification("Geolocation not supported", "error");
+    }
+};
+
+const stopNavigation = () => {
+    document.getElementById('full-map-modal').classList.add('hidden');
+    if (userWatchId !== null) {
+        navigator.geolocation.clearWatch(userWatchId);
+        userWatchId = null;
+    }
+};
+
+const updateNavHUD = (route, userPos = null) => {
+    if (!route) return;
+
+    const legs = route.legs;
+    const totalDistMeters = legs.reduce((acc, leg) => acc + leg.distance.value, 0);
+    const totalDurSeconds = legs.reduce((acc, leg) => acc + leg.duration.value, 0);
+
+    // Update ETA and Total Distance
+    if (document.getElementById('nav-eta')) {
+        document.getElementById('nav-eta').innerText = Math.round(totalDurSeconds / 60) + " min";
+    }
+    if (document.getElementById('nav-dist')) {
+        document.getElementById('nav-dist').innerText = (totalDistMeters / 1000).toFixed(1) + " km";
+    }
+
+    // Update Instruction (Simplified)
+    const currentStep = legs[0].steps[0];
+    if (currentStep) {
+        document.getElementById('nav-instruction-text').innerHTML = currentStep.instructions;
+        document.getElementById('nav-instruction-dist').innerText = currentStep.distance.text + " to next turn";
+    }
+
+    if (!navAutoRecenter && !userPos) {
+        getNavMap().setOptions({ zoom: 15 });
+    }
 };
 
