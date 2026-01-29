@@ -38,166 +38,96 @@
 <body
     class="bg-slate-100 dark:bg-slate-950 flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-x-hidden transition-colors duration-300">
 
-    <!-- Main Sidebar (Centred Mobile App Container on PC) -->
+    <!-- Main Sidebar (Mobile App Container) -->
     <aside id="sidebar"
-        class="relative w-full md:w-[480px] bg-[#111827] shadow-2xl z-20 flex flex-col h-auto md:h-full flex-shrink-0 md:overflow-y-auto border-r border-slate-800">
-
-        <!-- Simulated Mobile Status Bar (Visible on Desktop for 100% Identity) -->
-        <div
-            class="hidden md:flex px-6 pt-2 pb-1 justify-between items-center text-[10px] font-bold text-slate-400 z-[100] bg-[#111827]">
-            <div id="sim-time">19:50</div>
-            <div class="flex items-center gap-2">
-                <span>📶</span>
-                <span>🔋 88%</span>
-            </div>
-        </div>
-        <!-- Offline Banner -->
-        <div id="offline-banner" role="alert" aria-live="assertive"
-            class="hidden absolute top-0 left-0 right-0 bg-red-600 text-white text-[10px] font-bold text-center py-2 z-[300] animate-slide-down">
-            ⚠️ OFFLINE MODE ACTIVE
-        </div>
-
-        <!-- Floating Show Map Button -->
-        <div class="absolute top-4 left-1/2 -translate-x-1/2 z-[50]">
-            <button onclick="document.getElementById('map').scrollIntoView({behavior:'smooth'})"
-                class="glass px-4 py-2 rounded-full shadow-lg flex items-center gap-2 text-[10px] font-black text-slate-700 dark:text-white uppercase tracking-tighter hover:scale-105 transition-all">
-                🗺️ SHOW MAP
-            </button>
-        </div>
+        class="relative w-full md:w-[420px] bg-[#111827] shadow-2xl z-20 flex flex-col h-auto md:h-full flex-shrink-0 md:overflow-y-auto">
 
         <!-- Brand Header -->
-        <div class="px-6 pt-8 pb-4 flex items-center justify-between">
+        <div class="brand-header">
             <div class="flex items-center gap-3">
-                <div
-                    class="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
-                    <span class="text-white text-2xl font-black italic">M</span>
+                <div class="brand-logo">
+                    <span>M</span>
                 </div>
-                <div>
-                    <h1 class="text-[19px] font-black text-white tracking-tight leading-none">Roadwizard Pro</h1>
-                    <p class="text-[8px] font-bold text-slate-500 uppercase tracking-widest mt-1">INTELLIGENCE ·
-                        ARCHITECT</p>
+                <div class="brand-text">
+                    <h1>RoadWizard<span style="color:#3b82f6">Pro</span></h1>
+                    <p>INTELLIGENCE · ARCHITECT</p>
                 </div>
             </div>
-            <div class="px-3 py-1 bg-slate-800/50 border border-slate-700 rounded-full">
-                <span class="text-[11px] font-bold text-white">24°C</span>
-            </div>
+            <div class="temp-badge">24°C</div>
         </div>
 
-        <!-- System Appearance -->
-        <div class="px-6 py-4 flex items-center justify-between border-t border-slate-800/50">
-            <div class="flex items-center gap-2">
-                <span class="text-amber-500 text-lg">⚙️</span>
-                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">System Appearance</span>
+        <!-- System Appearance Row -->
+        <div class="system-row">
+            <div class="left">
+                <span class="gear">⚙️</span>
+                <span class="label">SYSTEM APPEARANCE</span>
             </div>
-            <div class="flex items-center gap-3">
-                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Dark</span>
-                <label class="relative inline-flex items-center cursor-pointer scale-90">
-                    <input type="checkbox" id="dark-mode-toggle" class="sr-only peer" checked>
-                    <div
-                        class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-blue-600 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all">
-                    </div>
+            <div class="right">
+                <span class="mode-label">DARK</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="dark-mode-toggle" checked>
+                    <span class="toggle-slider"></span>
                 </label>
             </div>
         </div>
 
-        <div class="px-6 py-4 flex items-center gap-2 border-t border-slate-800/50">
-            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">GUEST ACCOUNT</span>
-            <button id="sign-in-btn"
-                class="text-[10px] font-black text-blue-500 uppercase tracking-widest hover:underline">SIGN IN</button>
+        <!-- Guest Account Row -->
+        <div class="account-row">
+            <span class="guest-label">GUEST ACCOUNT</span>
+            <button id="sign-in-btn" class="sign-in-btn">SIGN IN</button>
         </div>
 
         <!-- Navigation Tabs -->
-        <div class="px-6 mt-4">
-            <div class="flex items-center justify-between border-b border-slate-800/50 overflow-x-auto scrollbar-none">
-                <button class="nav-item active px-4" data-tab="plan">Plan</button>
-                <button class="nav-item px-4" data-tab="history">History</button>
-                <button class="nav-item px-4" data-tab="analytics">Analytics</button>
-                <button class="nav-item px-4" data-tab="settings">Settings</button>
-            </div>
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="plan">Plan</button>
+            <button class="nav-tab" data-tab="history">History</button>
+            <button class="nav-tab" data-tab="analytics">Analytics</button>
+            <button class="nav-tab" data-tab="settings">Settings</button>
         </div>
 
-        <!-- Main App Context (Scrollable Area) -->
-        <div class="flex-1 relative">
+        <!-- Main App Content -->
+        <div class="flex-1 overflow-y-auto">
 
             <!-- Tab: Plan -->
-            <section id="tab-plan" class="p-6 space-y-6 block">
-                <!-- Premium Hero Section -->
-                <div
-                    class="relative h-64 rounded-[2rem] overflow-hidden shadow-2xl group border border-white/5 bg-slate-900">
-                    <img src="./assets/cover/hero.png" alt="Hero" class="w-full h-full object-cover opacity-60">
-                    <div
-                        class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent flex flex-col justify-end p-8">
-                        <h2 class="text-3xl font-black text-white leading-tight">Plan Smarter.<br>Drive Safer.</h2>
-                        <p class="text-[10px] font-bold text-blue-400 uppercase tracking-[0.2em] mt-3">EXPLORE FURTHER
-                            WITH AI INTEL</p>
+            <section id="tab-plan" class="block">
+                <!-- Hero Card -->
+                <div class="hero-card">
+                    <img src="./assets/cover/hero.png" alt="Hero">
+                    <div class="overlay">
+                        <h2>Plan Smarter.<br>Drive Safer.</h2>
+                        <p class="tagline">EXPLORE FURTHER WITH AI INTEL</p>
                     </div>
                 </div>
 
-                <form id="route-form" class="space-y-6">
-                    <!-- Location Inputs -->
-                    <div class="space-y-5">
-                        <div class="relative">
-                            <label
-                                class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 block">Start
-                                Point</label>
-                            <div class="relative">
-                                <span class="input-icon text-blue-500 text-xl">●</span>
-                                <input type="text" id="start-input" placeholder="Origin City"
-                                    class="premium-input w-full">
-                                <button id="current-loc-btn" type="button"
-                                    class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center glass rounded-xl text-blue-400">🎯</button>
-                            </div>
-                        </div>
-
-                        <div class="relative">
-                            <label
-                                class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 block">Final
-                                Destination</label>
-                            <div class="relative">
-                                <span class="input-icon text-red-500 text-lg">▼</span>
-                                <input type="text" id="dest-input" placeholder="Target Location"
-                                    class="premium-input w-full">
-                            </div>
-                        </div>
-
-                        <!-- Stops Container -->
-                        <div id="stops-container"
-                            class="space-y-4 relative ml-3 border-l-2 border-dashed border-slate-800/50 pl-6">
-                            <!-- Stops injected here -->
-                        </div>
-
-                        <button id="add-stop-btn" type="button"
-                            class="btn-dashed w-full py-4 text-[10px] font-bold uppercase tracking-widest">
-                            + ADD INTELLIGENT STOP
-                        </button>
-                    </div>
-                    <!-- Timing Configuration -->
-                    <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex flex-col justify-between mb-3">
-                        <span class="text-[10px] font-bold text-slate-400 uppercase" id="departure-label">Departure
-                            Timing</span>
-                        <div class="flex items-center gap-3 mt-1">
-                            <input type="datetime-local" id="departure-time"
-                                class="bg-transparent border-0 text-xs font-bold text-slate-700 focus:ring-0 p-0 cursor-pointer flex-1">
-                            <button type="button" id="reset-time-btn"
-                                class="text-[9px] font-bold text-blue-600 hover:underline uppercase">Now</button>
+                <!-- Route Form -->
+                <form id="route-form" class="form-section">
+                    <!-- Start Point -->
+                    <div class="input-group">
+                        <label>START POINT</label>
+                        <div class="input-wrapper">
+                            <span class="icon blue">●</span>
+                            <input type="text" id="start-input" placeholder="Origin City">
+                            <button type="button" id="current-loc-btn" class="gps-btn">🎯</button>
                         </div>
                     </div>
 
-                    <!-- Vehicle Mode Selection -->
-                    <div class="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl mb-1">
-                        <button type="button" id="mode-car"
-                            class="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-[11px] font-black transition-all bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400 border border-slate-200 dark:border-slate-600 uppercase tracking-widest"
-                            data-mode="car">
-                            <span class="text-xl">🚗</span> CAR
-                        </button>
-                        <button type="button" id="mode-bike"
-                            class="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-[11px] font-black transition-all text-slate-500 dark:text-slate-400 dark:hover:text-slate-200 uppercase tracking-widest"
-                            data-mode="bike">
-                            <span class="text-xl">🏍️</span> BIKE
-                        </button>
+                    <!-- Destination -->
+                    <div class="input-group">
+                        <label>FINAL DESTINATION</label>
+                        <div class="input-wrapper">
+                            <span class="icon red">▼</span>
+                            <input type="text" id="dest-input" placeholder="Target Location">
+                        </div>
                     </div>
 
-                    <!-- Optimization Toggles -->
+                    <!-- Stops Container -->
+                    <div id="stops-container" class="space-y-4"></div>
+
+                    <!-- Add Stop Button -->
+                    <button type="button" id="add-stop-btn" class="add-stop-btn">
+                        + ADD INTELLIGENT STOP
+                    </button>
+
                     <div class="grid grid-cols-2 gap-3 pb-2">
                         <div
                             class="bg-slate-50 dark:bg-[#1e293b]/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
