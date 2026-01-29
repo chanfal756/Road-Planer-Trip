@@ -478,7 +478,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Traffic Toggle
     document.getElementById('traffic-toggle')?.addEventListener('change', (e) => {
         toggleTraffic(getMap(), e.target.checked);
-        document.getElementById('traffic-status').innerText = e.target.checked ? "On" : "Live";
+        const trafficStatus = document.getElementById('traffic-status');
+        if (trafficStatus) trafficStatus.innerText = e.target.checked ? "On" : "Live";
     });
 
     // High Contrast
@@ -765,21 +766,34 @@ async function handleRouteGeneration(e) {
         // Update Directions Renderer to show the selected route index
         selectRouteIndex(response, routeIndex);
 
-        // Update Results UI
-        document.getElementById('results').classList.remove('opacity-0');
-        document.getElementById('vehicle-icon-display').innerText = vehicleMode === 'car' ? '🚗' : '🏍️';
-        document.getElementById('distance-display').innerText = stats.distanceText;
-        document.getElementById('duration-display').innerText = stats.durationText;
+        // Update Results UI - with null checks
+        const resultsEl = document.getElementById('results');
+        const vehicleIconEl = document.getElementById('vehicle-icon-display');
+        const distanceEl = document.getElementById('distance-display');
+        const durationEl = document.getElementById('duration-display');
+        
+        if (resultsEl) resultsEl.classList.remove('opacity-0');
+        if (vehicleIconEl) vehicleIconEl.innerText = vehicleMode === 'car' ? '🚗' : '🏍️';
+        if (distanceEl) distanceEl.innerText = stats.distanceText;
+        if (durationEl) durationEl.innerText = stats.durationText;
 
-        // Fuel
-        const fuelAvg = parseFloat(document.getElementById('fuel-avg').value) || 12;
-        const fuelPrice = parseFloat(document.getElementById('fuel-price').value) || 0;
+        // Fuel - with null checks
+        const fuelAvgEl = document.getElementById('fuel-avg');
+        const fuelPriceEl = document.getElementById('fuel-price');
+        const fuelAvg = fuelAvgEl ? (parseFloat(fuelAvgEl.value) || 12) : 12;
+        const fuelPrice = fuelPriceEl ? (parseFloat(fuelPriceEl.value) || 280) : 280;
         const fuelResult = calculateFuel(stats.distanceText, fuelAvg, fuelPrice, end);
+        
         if (fuelResult) {
-            document.getElementById('fuel-cost-display').innerText = `Rs. ${fuelResult.totalCost}`;
-            document.getElementById('fuel-liters-display').innerText = `${fuelResult.fuelUsed} L`;
-            document.getElementById('fuel-summary').classList.remove('hidden');
+            const fuelCostEl = document.getElementById('fuel-cost-display');
+            const fuelLitersEl = document.getElementById('fuel-liters-display');
+            const fuelSummaryEl = document.getElementById('fuel-summary');
+            
+            if (fuelCostEl) fuelCostEl.innerText = `Rs. ${fuelResult.totalCost}`;
+            if (fuelLitersEl) fuelLitersEl.innerText = `${fuelResult.fuelUsed} L`;
+            if (fuelSummaryEl) fuelSummaryEl.classList.remove('hidden');
         }
+
 
         // Accident-Prone Zone Detection
         const detectedRisks = checkRiskZones(getMap(), route);
@@ -900,19 +914,27 @@ const renderAlternatives = (response, selectedIndex = 0) => {
             el.classList.toggle('bg-white', idx !== index);
         });
 
-        // Update main displays
+        // Update main displays - with null checks
         const stats = calculateRouteStats(response.routes[index]);
-        document.getElementById('distance-display').innerText = stats.distanceText;
-        document.getElementById('duration-display').innerText = stats.durationText;
+        const distEl = document.getElementById('distance-display');
+        const durEl = document.getElementById('duration-display');
+        if (distEl) distEl.innerText = stats.distanceText;
+        if (durEl) durEl.innerText = stats.durationText;
 
-        // Re-calculate fuel
-        const fuelAvg = parseFloat(document.getElementById('fuel-avg').value) || 12;
-        const fuelPrice = parseFloat(document.getElementById('fuel-price').value) || 0;
-        const fuelResult = calculateFuel(stats.distanceText, fuelAvg, fuelPrice, document.getElementById('dest-input').value);
+        // Re-calculate fuel - with null checks
+        const fuelAvgEl = document.getElementById('fuel-avg');
+        const fuelPriceEl = document.getElementById('fuel-price');
+        const fuelAvg = fuelAvgEl ? (parseFloat(fuelAvgEl.value) || 12) : 12;
+        const fuelPrice = fuelPriceEl ? (parseFloat(fuelPriceEl.value) || 280) : 280;
+        const destInput = document.getElementById('dest-input');
+        const fuelResult = calculateFuel(stats.distanceText, fuelAvg, fuelPrice, destInput ? destInput.value : '');
         if (fuelResult) {
-            document.getElementById('fuel-cost-display').innerText = `Rs. ${fuelResult.totalCost}`;
-            document.getElementById('fuel-liters-display').innerText = `${fuelResult.fuelUsed} L`;
+            const fuelCostEl = document.getElementById('fuel-cost-display');
+            const fuelLitersEl = document.getElementById('fuel-liters-display');
+            if (fuelCostEl) fuelCostEl.innerText = `Rs. ${fuelResult.totalCost}`;
+            if (fuelLitersEl) fuelLitersEl.innerText = `${fuelResult.fuelUsed} L`;
         }
+
 
         // Update Weather for different route
         fetchWeatherForRoute(response.routes[index].overview_path).then(w => {
@@ -1004,28 +1026,44 @@ window.showTripDetails = async (id) => {
     if (!trip) return;
 
     currentTripDetail = trip;
-    document.getElementById('detail-trip-name').innerText = `Expedition to ${trip.end}`;
-    document.getElementById('detail-trip-date').innerText = new Date(trip.date).toDateString();
-    document.getElementById('detail-dist').innerText = trip.distance;
-    document.getElementById('detail-dur').innerText = trip.duration;
-    document.getElementById('detail-fuel').innerText = trip.fuelCost;
+    
+    // Get elements with null checks
+    const tripNameEl = document.getElementById('detail-trip-name');
+    const tripDateEl = document.getElementById('detail-trip-date');
+    const distEl = document.getElementById('detail-dist');
+    const durEl = document.getElementById('detail-dur');
+    const fuelEl = document.getElementById('detail-fuel');
+    const itineraryEl = document.getElementById('detail-itinerary');
+    const reviewDisplay = document.getElementById('review-display');
+    const reviewForm = document.getElementById('review-form');
+    const reviewText = document.getElementById('review-text');
+    const tripDetailModal = document.getElementById('trip-detail-modal');
+    
+    if (tripNameEl) tripNameEl.innerText = `Expedition to ${trip.end}`;
+    if (tripDateEl) tripDateEl.innerText = new Date(trip.date).toDateString();
+    if (distEl) distEl.innerText = trip.distance;
+    if (durEl) durEl.innerText = trip.duration;
+    if (fuelEl) fuelEl.innerText = trip.fuelCost;
     
     // Itinerary
     const itinerary = [trip.start, ...(trip.waypoints || []), trip.end];
-    document.getElementById('detail-itinerary').innerHTML = itinerary.map((loc, i) => `
-        <div class="flex items-center gap-3">
-            <div class="w-2 h-2 rounded-full ${i === 0 ? 'bg-blue-500' : (i === itinerary.length - 1 ? 'bg-red-500' : 'bg-slate-300')}"></div>
-            <span class="text-xs font-medium text-slate-700">${loc || 'Unknown Point'}</span>
-        </div>
-    `).join('');
+    if (itineraryEl) {
+        itineraryEl.innerHTML = itinerary.map((loc, i) => `
+            <div class="flex items-center gap-3">
+                <div class="w-2 h-2 rounded-full ${i === 0 ? 'bg-blue-500' : (i === itinerary.length - 1 ? 'bg-red-500' : 'bg-slate-300')}"></div>
+                <span class="text-xs font-medium text-slate-700">${loc || 'Unknown Point'}</span>
+            </div>
+        `).join('');
+    }
 
     // Review logic
     if (trip.review) {
         showReviewDisplay(trip.review);
     } else {
-        document.getElementById('review-display').classList.add('hidden');
-        document.getElementById('review-form').classList.remove('hidden');
-        document.getElementById('review-text').value = '';
+        if (reviewDisplay) reviewDisplay.classList.add('hidden');
+        if (reviewForm) reviewForm.classList.remove('hidden');
+        if (reviewText) reviewText.value = '';
+
         selectedEmoji = '😊';
         document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50'));
     }
@@ -1034,22 +1072,34 @@ window.showTripDetails = async (id) => {
 };
 
 const showReviewDisplay = (review) => {
-    document.getElementById('review-form').classList.add('hidden');
-    document.getElementById('review-display').classList.remove('hidden');
-    document.getElementById('display-emoji').innerText = review.emoji || '😊';
-    document.getElementById('display-text').innerText = review.text || 'No comments provided.';
+    const reviewForm = document.getElementById('review-form');
+    const reviewDisplay = document.getElementById('review-display');
+    const displayEmoji = document.getElementById('display-emoji');
+    const displayText = document.getElementById('display-text');
+    
+    if (reviewForm) reviewForm.classList.add('hidden');
+    if (reviewDisplay) reviewDisplay.classList.remove('hidden');
+    if (displayEmoji) displayEmoji.innerText = review.emoji || '😊';
+    if (displayText) displayText.innerText = review.text || 'No comments provided.';
 };
 
 const saveCurrentTrip = async () => {
     if (!isAuthenticated()) {
         showNotification("Please sign in to save trips permanently!", "warning");
-        document.getElementById('auth-modal').classList.remove('hidden');
+        const authModal = document.getElementById('auth-modal');
+        if (authModal) authModal.classList.remove('hidden');
         return;
     }
 
-    const start = document.getElementById('start-input').value;
-    const end = document.getElementById('dest-input').value;
-    const dist = document.getElementById('distance-display').innerText;
+    const startEl = document.getElementById('start-input');
+    const destEl = document.getElementById('dest-input');
+    const distEl = document.getElementById('distance-display');
+    const durEl = document.getElementById('duration-display');
+    const fuelCostEl = document.getElementById('fuel-cost-display');
+    
+    const start = startEl ? startEl.value : '';
+    const end = destEl ? destEl.value : '';
+    const dist = distEl ? distEl.innerText : '--';
     
     if (dist === '--') return showNotification("Calculate a route first!", "warning");
 
@@ -1059,11 +1109,12 @@ const saveCurrentTrip = async () => {
         start,
         end,
         distance: dist,
-        duration: document.getElementById('duration-display').innerText,
-        fuelCost: document.getElementById('fuel-cost-display').innerText,
+        duration: durEl ? durEl.innerText : '--',
+        fuelCost: fuelCostEl ? fuelCostEl.innerText : '--',
         waypoints,
         date: new Date()
     };
+
 
     showNotification("Synchronizing with cloud...", "success");
 
@@ -1129,23 +1180,35 @@ const restoreLastTrip = (trip) => {
 
 const handleManualRouteUpdate = async (route) => {
     const stats = calculateRouteStats(route);
-    const end = document.getElementById('dest-input').value;
+    const destEl = document.getElementById('dest-input');
+    const end = destEl ? destEl.value : '';
 
-    // Update Results UI
-    document.getElementById('results').classList.remove('opacity-0');
-    document.getElementById('distance-display').innerText = stats.distanceText;
-    document.getElementById('duration-display').innerText = stats.durationText;
+    // Update Results UI - with null checks
+    const resultsEl = document.getElementById('results');
+    const distEl = document.getElementById('distance-display');
+    const durEl = document.getElementById('duration-display');
+    
+    if (resultsEl) resultsEl.classList.remove('opacity-0');
+    if (distEl) distEl.innerText = stats.distanceText;
+    if (durEl) durEl.innerText = stats.durationText;
 
-    // Fuel Re-calculation
-    const fuelAvg = parseFloat(document.getElementById('fuel-avg').value) || 12;
-    const fuelPrice = parseFloat(document.getElementById('fuel-price').value) || 0;
+    // Fuel Re-calculation - with null checks
+    const fuelAvgEl = document.getElementById('fuel-avg');
+    const fuelPriceEl = document.getElementById('fuel-price');
+    const fuelAvg = fuelAvgEl ? (parseFloat(fuelAvgEl.value) || 12) : 12;
+    const fuelPrice = fuelPriceEl ? (parseFloat(fuelPriceEl.value) || 280) : 280;
     const fuelResult = calculateFuel(stats.distanceText, fuelAvg, fuelPrice, end);
     
     if (fuelResult) {
-        document.getElementById('fuel-cost-display').innerText = `Rs. ${fuelResult.totalCost}`;
-        document.getElementById('fuel-liters-display').innerText = `${fuelResult.fuelUsed} L`;
-        document.getElementById('fuel-summary').classList.remove('hidden');
+        const fuelCostEl = document.getElementById('fuel-cost-display');
+        const fuelLitersEl = document.getElementById('fuel-liters-display');
+        const fuelSummaryEl = document.getElementById('fuel-summary');
+        
+        if (fuelCostEl) fuelCostEl.innerText = `Rs. ${fuelResult.totalCost}`;
+        if (fuelLitersEl) fuelLitersEl.innerText = `${fuelResult.fuelUsed} L`;
+        if (fuelSummaryEl) fuelSummaryEl.classList.remove('hidden');
     }
+
 
     // Weather Update for new path
     fetchWeatherForRoute(route.overview_path).then(w => {
@@ -1357,9 +1420,12 @@ const updateNavHUD = (route, userPos = null) => {
     // Update Instruction (Simplified)
     const currentStep = legs[0].steps[0];
     if (currentStep) {
-        document.getElementById('nav-instruction-text').innerHTML = currentStep.instructions;
-        document.getElementById('nav-instruction-dist').innerText = currentStep.distance.text + " to next turn";
+        const navTextEl = document.getElementById('nav-instruction-text');
+        const navDistEl = document.getElementById('nav-instruction-dist');
+        if (navTextEl) navTextEl.innerHTML = currentStep.instructions;
+        if (navDistEl) navDistEl.innerText = currentStep.distance.text + " to next turn";
     }
+
 
     if (!navAutoRecenter && !userPos) {
         getNavMap().setOptions({ zoom: 15 });
